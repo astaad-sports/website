@@ -11,7 +11,7 @@ export const metadata: Metadata = pageMetadata({
   path: "/privacy",
 });
 
-const UPDATED = "28 October 2026";
+const UPDATED = "17 December 2026";
 
 /**
  * Privacy policy. Describes what the site actually does: Firebase sign-in,
@@ -22,7 +22,8 @@ const UPDATED = "28 October 2026";
  * to a signed-in customer's account), one cart reminder by email (see
  * src/lib/cart-reminders) with a link to stop them,
  * Google Analytics counting visits and Google Ads counting the orders its
- * ads lead to (see src/lib/analytics.ts), Google
+ * ads lead to, and the Meta Pixel counting visits for our Facebook and
+ * Instagram ads (see src/lib/analytics.ts), Google
  * Customer Reviews asking about a survey once an order is paid (see
  * src/lib/customer-reviews.ts) and showing its badge in the footer, and the
  * Google map of the shop in the footer (see src/lib/store-location.ts).
@@ -84,6 +85,11 @@ export default async function PrivacyPage() {
             <strong>Ads:</strong> when you come to us from one of our Google ads, Google Ads notes the visit,
             and if you then place an order it receives the order’s number and amount, so we can see which ads
             lead to orders.
+          </li>
+          <li>
+            <strong>Facebook and Instagram ads:</strong> the Meta Pixel tells Meta which pages of the website
+            you visit, so we can see how our Facebook and Instagram ads do and show them to people likely to be
+            interested.
           </li>
         </ul>
       ),
@@ -171,6 +177,12 @@ export default async function PrivacyPage() {
               .
             </li>
             <li>
+              <strong>Meta (Facebook and Instagram)</strong> runs our Facebook and Instagram ads. Through the Meta
+              Pixel it receives the pages you visit on the website, your IP address, device and browser, and may
+              use them to show our ads to you on Facebook and Instagram. You can manage this in your Facebook or
+              Instagram ad preferences.
+            </li>
+            <li>
               <strong>Google Customer Reviews</strong> asks, when your order is confirmed, whether Google may
               email you a short survey about your purchase. To ask, it receives your email address, your order
               number, the country we deliver to and the date we expect your order to arrive. Google emails you
@@ -221,6 +233,11 @@ export default async function PrivacyPage() {
               <strong>_gcl_au</strong>, and <strong>_gcl_aw</strong> when you arrive from one of our ads, are set
               by Google Ads to connect an order with the ad that led to it. They last up to 90 days and can be
               refused the same way.
+            </li>
+            <li>
+              <strong>_fbp</strong>, and <strong>_fbc</strong> when you arrive from one of our Facebook or
+              Instagram ads, are set by the Meta Pixel to tell one visit from another and connect it with the ad
+              that led to it. They last up to 90 days and can be refused by blocking cookies in your browser.
             </li>
           </ul>
           <p>
