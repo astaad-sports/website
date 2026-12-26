@@ -1,7 +1,9 @@
 import "server-only";
 
-import { cert, getApp, getApps, initializeApp, type App } from "firebase-admin/app";
+import { getApp, getApps, initializeApp, type App } from "firebase-admin/app";
 import { getAuth, type Auth } from "firebase-admin/auth";
+
+import { serviceAccount } from "./credential";
 
 function adminApp(): App {
   if (getApps().length) return getApp();
@@ -20,7 +22,7 @@ function adminApp(): App {
   }
 
   if (clientEmail && privateKey) {
-    return initializeApp({ credential: cert({ projectId, clientEmail, privateKey }), projectId });
+    return initializeApp({ credential: serviceAccount({ clientEmail, privateKey }), projectId });
   }
 
   throw new Error(

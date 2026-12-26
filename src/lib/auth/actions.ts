@@ -29,7 +29,9 @@ export async function createSession(idToken: string, next?: string): Promise<Sig
   let token;
   try {
     token = await auth.verifyIdToken(idToken, true);
-  } catch {
+  } catch (error) {
+    // The customer only needs to try again; the log says whether it was their token or our setup.
+    console.error("A sign-in could not be verified", error);
     return { error: "We could not verify your sign-in. Please try again." };
   }
 
