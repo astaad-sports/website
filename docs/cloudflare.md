@@ -91,19 +91,20 @@ bun scripts/switch-media-links.ts --site-images --apply
 
    To sign in there, add the address under Firebase > Authentication >
    Settings > Authorized domains.
-2. Point the database's photo links at the bucket. Without `--apply` it only
-   says what would change. Nothing changes if any file is missing, and the old
-   values are saved in `backups/`.
-
-   ```bash
-   bun --env-file=.env.local scripts/switch-media-links.ts --apply
-   ```
-3. In Cloudflare's DNS, delete the two website records (`@` and `www`, both
+2. In Cloudflare's DNS, delete the two website records (`@` and `www`, both
    ending in `vercel-dns-017.com`). Uncomment `routes` in `wrangler.jsonc`
    and add a comma after the `observability` line, then:
 
    ```bash
    bun run deploy
+   ```
+3. Then point the database's photo links at the bucket. Not before: the site on
+   Vercel refuses photos from the new address, while this one takes both. Without `--apply` it only
+   says what would change. Nothing changes if any file is missing, and the old
+   values are saved in `backups/`.
+
+   ```bash
+   bun --env-file=.env.local scripts/switch-media-links.ts --apply
    ```
 4. Check a product page, sign-in, a test-account order, an admin photo upload
    and `https://astaadsports.com/sitemap.xml`. Razorpay, WhatsApp and Google
@@ -115,10 +116,11 @@ Later changes: `bun run deploy`. A push to GitHub does not deploy by itself.
 
 ## Undo
 
-Only while the Vercel site and its store are open. Remove `routes`, deploy,
-and put the two website records back. Run `switch-media-links.ts --reverse
---apply`: it refuses if photos were added since the move, because the old
-store does not have them.
+Only while the Vercel site and its store are open. First run
+`switch-media-links.ts --reverse --apply`, since the site on Vercel refuses
+photos from the new address. It refuses if photos were added since the move,
+because the old store does not have them. Then remove `routes`, deploy, and
+put the two website records back.
 
 ## Limits to know
 
