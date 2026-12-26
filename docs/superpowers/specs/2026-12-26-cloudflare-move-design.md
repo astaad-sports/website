@@ -28,7 +28,7 @@ keeps running on Vercel until the owner approves the switch; every step can be u
 - **Links:** files keep their path, so `products/x.webp` has the same key in R2. Both hosts are allowed for images until
   the old store is retired.
 - **Images:** `next/image` through the `IMAGES` binding. sharp cannot run on Workers, so share pictures are drawn with
-  `next/og` from the same photo, keeping the slanted bat on the light plate, 1200x630 JPEG.
+  our own pixel code (`src/lib/seo/pixels.ts`) and the Images binding, from the same photo, keeping the slanted bat on the light plate, 1200x630 JPEG.
 - **Test deploys:** `DEPLOY_ENV=preview` keeps analytics, search engines and the daily jobs off.
 
 ## Switching over (each step needs the owner)

@@ -49,3 +49,6 @@ next-env.d.ts
 
 # product photos uploaded without the R2 bucket (local development)
 /.uploads/
+
+# Old values saved by scripts/switch-media-links.ts (they can hold customers' carts)
+/backups/

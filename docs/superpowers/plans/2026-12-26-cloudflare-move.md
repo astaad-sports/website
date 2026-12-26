@@ -20,13 +20,13 @@
 
 ## Tasks
 
-- [ ] **1. Runtime.** Upgrade Next; add `wrangler.jsonc`, `open-next.config.ts`, `worker/index.ts`, `src/lib/cloudflare.ts`
+- [x] **1. Runtime.** Upgrade Next; add `wrangler.jsonc`, `open-next.config.ts`, `worker/index.ts`, `src/lib/cloudflare.ts`
   (`cloudflareEnv(): CloudflareEnv | null`), `public/_headers`. Tests: `www.` redirect and cron-to-path mapping.
-- [ ] **2. Environment.** `isLiveSite` and `robotsRules` read `DEPLOY_ENV`, then `VERCEL_ENV`. Tests: preview is off.
-- [ ] **3. Storage.** `src/lib/media.ts` (`MEDIA_ORIGIN`, `mediaUrl(key)`, `mediaKey(url)`); `storage()` answers
+- [x] **2. Environment.** `isLiveSite` and `robotsRules` read `DEPLOY_ENV`, then `VERCEL_ENV`. Tests: preview is off.
+- [x] **3. Storage.** `src/lib/media.ts` (`MEDIA_ORIGIN`, `mediaUrl(key)`, `mediaKey(url)`); `storage()` answers
   `"r2" | "local" | null`; video upload in parts. Tests: key mapping, part rules.
-- [ ] **4. Database.** `getDb()` keyed on the request's context.
-- [ ] **5. Share pictures.** `shareImage` without sharp. Tests: bounds and placement maths.
-- [ ] **6. Scripts.** `scripts/copy-to-r2.ts` and `scripts/switch-media-links.ts` (dry run by default, `--apply`,
+- [x] **4. Database.** `getDb()` keyed on the request's context.
+- [x] **5. Share pictures.** `shareImage` without sharp. Tests: bounds and placement maths.
+- [x] **6. Scripts.** `scripts/copy-to-r2.ts` and `scripts/switch-media-links.ts` (dry run by default, `--apply`,
   `--reverse`). Tests against a local database.
-- [ ] **7. Verify** in workerd: every public page, sign-in, admin upload, order, webhook, daily jobs, old redirects.
+- [x] **7. Verify** in workerd: every public page, sign-in, admin upload, order, webhook, daily jobs, old redirects.
