@@ -4,7 +4,7 @@
   // The store's own Cloudflare account. `bun run deploy` refuses to run until
   // this and the Hyperdrive id below are filled in (scripts/check-cloudflare.ts),
   // so a deploy can't land in whichever account this computer is signed in to.
-  "account_id": "",
+  "account_id": "833f6d1c066329f9ab0ea3c5568366da",
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
