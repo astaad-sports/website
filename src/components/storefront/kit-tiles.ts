@@ -15,6 +15,8 @@ import {
 import type { ProductRating } from "@/lib/reviews/model";
 import { batAlt, gearAlt } from "@/lib/seo/titles";
 
+import type { CodeProduct } from "./coupon-ticket";
+
 /** A product as a kit tile: what the tile shows, and what its cart button adds. */
 export interface KitTile extends KitItem {
   href: string;
@@ -22,6 +24,8 @@ export interface KitTile extends KitItem {
   imageAlt: string;
   cartItem: CartItem;
   soldOut: boolean;
+  /** What a coupon code is worked out from (see CodePrice). */
+  codeProduct: CodeProduct;
   /** The running offer already in `price`. */
   offer: StoreOffer | null;
   /** From the product's published reviews; none while it has no reviews. */
@@ -46,6 +50,7 @@ export function batTile(bat: StoreBat): KitTile {
     imageTop: 40,
     cartItem: batCartItem(bat),
     soldOut: bat.soldOut,
+    codeProduct: { id: bat.id, category: "bats", price: bat.price, regularPrice: bat.regularPrice },
     offer: bat.offer,
     rating: bat.rating,
   };
@@ -69,6 +74,12 @@ export function gearTile(product: StoreGear): KitTile {
     imageTop: product.imageTop,
     cartItem: gearCartItem(product),
     soldOut: product.soldOut,
+    codeProduct: {
+      id: product.id,
+      category: product.categorySlug,
+      price: product.price,
+      regularPrice: product.regularPrice,
+    },
     offer: product.offer,
     rating: product.rating,
   };
@@ -86,7 +97,8 @@ export function kitTilesForGear(catalogue: StoreCatalogue, category: string): Ki
 }
 
 // The admin has no bestseller setting, so the picks live here: the G.O.A.T,
-// then each of these categories' featured product (or its first). The gear
+// then each of these categories' featured product (or its first), passing
+// over one that is out of stock while another can be bought. The gear
 // cut-outs sit a little lower in this row than in their own card (placements
 // from the design), whatever box the product's photo has.
 const BESTSELLER_BAT = { slug: "goat", imageTop: 40, badge: "No. 1" };
@@ -101,7 +113,9 @@ export function bestsellerTiles(catalogue: StoreCatalogue): KitTile[] {
   const bat = findStoreBat(catalogue, BESTSELLER_BAT.slug);
   const batTiles = bat ? [{ ...batTile(bat), imageTop: BESTSELLER_BAT.imageTop, badge: BESTSELLER_BAT.badge }] : [];
   const gearTiles = BESTSELLER_CATEGORIES.flatMap(({ category, lower }) => {
-    const products = gearInCategory(catalogue, category);
+    const all = gearInCategory(catalogue, category);
+    const inStock = all.filter((product) => !product.soldOut);
+    const products = inStock.length ? inStock : all;
     const pick = products.find((product) => product.featured) ?? products[0];
     return pick ? [{ ...gearTile(pick), imageTop: pick.imageTop + lower }] : [];
   });

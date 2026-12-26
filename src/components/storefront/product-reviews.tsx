@@ -127,8 +127,8 @@ export function ProductReviews({
   const { average } = summariseReviews(reviews);
   const heading = (
     <div className="flex flex-col gap-3">
-      <Eyebrow>Customer reviews</Eyebrow>
-      <h2 id="reviews-title" className="text-[32px] leading-9 font-bold tracking-[-0.03em] md:text-[40px] md:leading-[44px]">
+      <Eyebrow className="max-md:hidden">Customer reviews</Eyebrow>
+      <h2 id="reviews-title" className="text-2xl leading-[30px] font-bold tracking-[-0.02em] md:tracking-[-0.03em] md:text-[40px] md:leading-[44px]">
         What players say
       </h2>
     </div>
@@ -150,7 +150,7 @@ export function ProductReviews({
       <section
         id="reviews"
         aria-labelledby="reviews-title"
-        className="site-shell flex scroll-mt-20 flex-col gap-5 py-12 md:py-16 lg:flex-row lg:items-end lg:justify-between lg:gap-16"
+        className="site-shell flex scroll-mt-20 flex-col gap-5 py-12 max-md:gap-3 max-md:pt-0 max-md:pb-10 md:py-16 lg:flex-row lg:items-end lg:justify-between lg:gap-16"
       >
         {heading}
         <div className="flex flex-col gap-4 lg:max-w-[480px] lg:flex-row lg:items-center lg:gap-6">
@@ -167,7 +167,7 @@ export function ProductReviews({
     <section
       id="reviews"
       aria-labelledby="reviews-title"
-      className="site-shell flex scroll-mt-20 flex-col gap-8 py-16 md:py-20 lg:flex-row lg:gap-16"
+      className="site-shell flex scroll-mt-20 flex-col gap-8 py-16 max-md:gap-6 max-md:pt-2 max-md:pb-10 md:py-20 lg:flex-row lg:gap-16"
     >
       <div className="flex w-full flex-col gap-5 lg:sticky lg:top-24 lg:w-[340px] lg:shrink-0 lg:self-start">
         {heading}

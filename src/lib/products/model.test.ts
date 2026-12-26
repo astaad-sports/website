@@ -6,6 +6,7 @@ import { BAT_WEIGHTS, DEFAULT_BAT_CONFIG } from "@/lib/catalogue";
 import {
   batCounts,
   batsInSubcategory,
+  bestCode,
   builderBat,
   countInWords,
   entryBat,
@@ -19,6 +20,7 @@ import {
   NO_CUSTOMIZATION,
   normaliseCustomization,
   offeredWeightGroups,
+  priceWithCode,
   seedProductRows,
   sizeHref,
   sizeInAddress,
@@ -29,6 +31,7 @@ import {
   toStoreCatalogue,
   turnViews,
   type ProductWithImages,
+  type StoreAnnouncement,
   type StoreCatalogue,
 } from "./model";
 
@@ -366,5 +369,39 @@ describe("a size in a product page's address", () => {
     expect(standardBatConfig(goat, "LH")).toMatchObject({ size: "LH" });
     // A size the bat is not sold in falls back to where the picker starts.
     expect(standardBatConfig(goat, "H").size).toBe(standardBatConfig(goat).size);
+  });
+});
+
+describe("announced codes", () => {
+  const offer = (changes: Partial<StoreAnnouncement>): StoreAnnouncement => ({
+    id: "1",
+    name: "Special Sale",
+    headline: "Special Sale",
+    ownHeadline: null,
+    covers: "everything",
+    percentOff: 10,
+    endsAt: "2026-12-31T18:29:59.999Z",
+    code: "SPECIAL10",
+    scope: "store",
+    categories: [],
+    productIds: [],
+    ...changes,
+  });
+  const bat = { id: "goat", category: "bats" };
+
+  test("the biggest code that covers the product wins", () => {
+    const helmets = offer({ id: "2", code: "HELMET30", percentOff: 30, scope: "categories", categories: ["helmets"] });
+    expect(bestCode([helmets, offer({})], bat)?.code).toBe("SPECIAL10");
+    expect(bestCode([offer({}), helmets])?.code).toBe("HELMET30");
+  });
+
+  test("an offer without a code is not a code", () => {
+    expect(bestCode([offer({ code: null })], bat)).toBeNull();
+  });
+
+  test("a code comes off the regular price, and never on top of a sale", () => {
+    expect(priceWithCode({ price: 16499, regularPrice: 16499 }, offer({}))).toBe(14849);
+    expect(priceWithCode({ price: 8000, regularPrice: 10000 }, offer({}))).toBeNull();
+    expect(priceWithCode({ price: 9500, regularPrice: 10000 }, offer({}))).toBe(9000);
   });
 });

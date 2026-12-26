@@ -118,7 +118,7 @@ export function ChoiceButtons({
       aria-label={label}
       value={String(value)}
       onValueChange={(next) => onChange(Number(next))}
-      className={cn("flex w-auto flex-wrap gap-2", variant !== "button" && "gap-3", className)}
+      className={cn("flex w-auto flex-wrap gap-2", variant !== "button" && "gap-3 max-md:gap-2", className)}
     >
       {options.map((option, index) => {
         if (offered && !offered.includes(option.label)) return null;
@@ -134,14 +134,14 @@ export function ChoiceButtons({
               variant === "button"
                 ? "inline-flex h-11 cursor-pointer items-center justify-center rounded-xs px-5 text-left text-sm leading-5 font-medium text-foreground transition-shadow data-checked:bg-brand-yellow data-checked:font-bold not-data-checked:bg-surface-raised not-data-checked:shadow-card"
                 : cn(CHOICE_CARD, "flex-1"),
-              variant === "card" && "basis-[180px] items-center gap-3 px-4 py-3.5 md:h-[88px]",
-              variant === "picture" && "basis-[128px] flex-col gap-3 p-2 pb-3.5",
+              variant === "card" && "basis-[180px] items-center gap-3 px-4 py-3.5 max-md:basis-[30%] max-md:flex-col max-md:items-start max-md:gap-2 max-md:px-2.5 max-md:py-3 md:h-[88px]",
+              variant === "picture" && "basis-[128px] flex-col gap-3 p-2 pb-3.5 max-md:basis-[30%] max-md:gap-2 max-md:p-1.5 max-md:pb-3",
               "data-disabled:cursor-not-allowed data-disabled:text-ink-muted data-disabled:shadow-none!"
             )}
           >
             {variant === "picture" && option.picture && (
               // The photo sits on white, so it reads the same on the yellow of a chosen card.
-              <span className="relative block h-[132px] w-full overflow-hidden rounded-[2px] bg-white">
+              <span className="relative block h-[132px] w-full max-md:h-[104px] overflow-hidden rounded-[2px] bg-white">
                 <Image
                   src={option.picture.src}
                   alt={`${option.label} ${label.toLowerCase()} of a cricket bat`}
@@ -153,8 +153,8 @@ export function ChoiceButtons({
             )}
             {glyph?.(index)}
             {variant !== "button" ? (
-              <span className={cn("flex flex-col gap-0.5", variant === "picture" && "px-1.5")}>
-                <span className="text-[15px] leading-5 font-bold">{option.label}</span>
+              <span className={cn("flex flex-col gap-0.5", variant === "picture" && "px-1.5 max-md:px-1")}>
+                <span className="text-[15px] leading-5 font-bold max-md:text-sm max-md:leading-[18px]">{option.label}</span>
                 <span className={cn("text-xs leading-4", note ? "font-semibold" : "opacity-70")}>{note ?? option.hint}</span>
               </span>
             ) : (
@@ -193,7 +193,7 @@ export function YesNo({
           className={cn(
             "inline-flex cursor-pointer items-center justify-center text-foreground",
             variant === "pill"
-              ? "h-11 rounded-full border-2 px-7 text-[13px] leading-5 font-bold tracking-[0.1em] uppercase data-checked:border-surface-dark data-checked:bg-surface-dark data-checked:text-brand-yellow not-data-checked:border-border not-data-checked:bg-surface-raised"
+              ? "h-11 rounded-full border-2 px-7 max-md:px-0 max-md:flex-1 text-[13px] leading-5 font-bold tracking-[0.1em] uppercase data-checked:border-surface-dark data-checked:bg-surface-dark data-checked:text-brand-yellow not-data-checked:border-border not-data-checked:bg-surface-raised"
               : "h-11 rounded-xs px-6 text-sm leading-5 font-medium data-checked:bg-brand-yellow data-checked:font-bold not-data-checked:bg-surface-raised not-data-checked:shadow-card"
           )}
         >

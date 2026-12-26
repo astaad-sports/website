@@ -80,14 +80,14 @@ function buildViews(grade: string): View[] {
  */
 function Stage({ caption, count, children }: { caption: string; count?: string; children: ReactNode }) {
   return (
-    <div className="relative h-[560px] overflow-hidden bg-[linear-gradient(180deg,#161616_0%,#0e0e0e_70%)] text-on-dark md:h-[760px] xl:h-auto">
+    <div className="relative h-[460px] overflow-hidden bg-[linear-gradient(180deg,#161616_0%,#0e0e0e_70%)] text-on-dark md:h-[760px] xl:h-auto">
       <div
         aria-hidden="true"
-        className="absolute top-[130px] left-1/2 size-[520px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(254,197,2,0.22)_0%,rgba(254,197,2,0)_66%)]"
+        className="absolute top-[130px] left-1/2 size-[520px] max-md:-top-14 -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(254,197,2,0.22)_0%,rgba(254,197,2,0)_66%)]"
       />
       <div
         aria-hidden="true"
-        className="absolute top-[110px] left-1/2 size-[440px] -translate-x-1/2 rounded-full border border-brand-yellow/30"
+        className="absolute top-[110px] left-1/2 size-[440px] max-md:-top-4 -translate-x-1/2 rounded-full border border-brand-yellow/30"
       />
       <div
         aria-hidden="true"
@@ -109,7 +109,7 @@ function StudioViews({ bat }: { bat: StoreBat }) {
   return (
     <Stage caption={view.label}>
       <div
-        className="absolute inset-x-0 top-10 bottom-16 flex cursor-grab touch-pan-y touch-pinch-zoom items-center justify-center overflow-hidden select-none active:cursor-grabbing md:bottom-10"
+        className="absolute inset-x-0 top-5 bottom-[84px] flex cursor-grab touch-pan-y touch-pinch-zoom items-center justify-center overflow-hidden select-none active:cursor-grabbing md:top-10 md:bottom-10"
         {...swipe.handlers}
       >
         <Image
@@ -120,7 +120,7 @@ function StudioViews({ bat }: { bat: StoreBat }) {
           preload
           style={{ transform: view.transform, translate: `${swipe.offset}px` }}
           className={cn(
-            "h-[420px] w-auto drop-shadow-[0_48px_56px_rgba(0,0,0,0.8)] transition-[transform,translate,filter] duration-500 ease-out md:h-[568px]",
+            "h-[340px] w-auto drop-shadow-[0_48px_56px_rgba(0,0,0,0.8)] transition-[transform,translate,filter] duration-500 ease-out md:h-[568px]",
             swipe.dragging && "transition-none"
           )}
         />
@@ -138,7 +138,7 @@ function StudioViews({ bat }: { bat: StoreBat }) {
 }
 
 /** Where a photo or video sits on the stage, clear of the thumbnails and the caption. */
-const SLIDE_BOX = "absolute inset-x-16 top-10 bottom-16 md:inset-x-28 md:bottom-24";
+const SLIDE_BOX = "absolute inset-x-6 top-5 bottom-[84px] md:inset-x-28 md:top-10 md:bottom-24";
 
 /**
  * The bat's own photos, primary first, then its videos, with thumbnails when
@@ -180,7 +180,7 @@ function Photos({ bat }: { bat: StoreBat }) {
                   fill
                   preload={index === 0}
                   loading={index === 0 ? undefined : near ? "eager" : "lazy"}
-                  sizes="(min-width: 1024px) 40vw, 80vw"
+                  sizes="(min-width: 1024px) 40vw, 90vw"
                   className="object-contain drop-shadow-[0_48px_56px_rgba(0,0,0,0.8)]"
                 />
               </div>

@@ -27,7 +27,7 @@ export function GearGallery({ product }: { product: StoreGear }) {
   // The breadcrumb beside the stage already names the category.
   const caption = product.line || product.category;
   return (
-    <div className="relative flex h-[480px] items-center justify-center overflow-hidden bg-[linear-gradient(180deg,#161616_0%,#0e0e0e_70%)] text-on-dark md:h-[760px] xl:h-auto">
+    <div className="relative flex h-[420px] items-center justify-center overflow-hidden bg-[linear-gradient(180deg,#161616_0%,#0e0e0e_70%)] text-on-dark md:h-[760px] xl:h-auto">
       <div
         aria-hidden="true"
         className="absolute top-1/2 left-1/2 size-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(254,197,2,0.22)_0%,rgba(254,197,2,0)_66%)]"
@@ -49,13 +49,12 @@ export function GearGallery({ product }: { product: StoreGear }) {
               near={near}
               label={`${product.name}, video ${index - photos + 1} of ${product.videos.length}`}
               // Clear of the thumbnails on the left and the caption below.
-              className="inset-x-16 top-10 bottom-16 md:inset-x-28 md:top-16 md:bottom-24"
+              className="inset-x-6 top-5 bottom-[84px] md:inset-x-28 md:top-16 md:bottom-24"
             />
           ) : (
-            <div className="flex size-full items-center justify-center">
+            <div className={cn("flex size-full items-center justify-center", count > 1 && "max-md:pb-16")}>
               <div
-                // Leave room for the thumbnails on a phone.
-                className={cn("relative max-w-[560px]", count > 1 ? "w-[60%] md:w-[70%]" : "w-[70%]")}
+                className={cn("relative max-w-[560px]", "w-[70%]")}
                 style={{ maxWidth: width, aspectRatio: `${width} / ${height}` }}
               >
                 <Image

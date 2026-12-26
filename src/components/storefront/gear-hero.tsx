@@ -20,6 +20,8 @@ import { gearLine, listInWords, type StoreGear } from "@/lib/products/model";
 import type { PublicReview } from "@/lib/reviews/model";
 import { midSentence } from "@/lib/words";
 
+import { ChatLine } from "./chat-line";
+import { ProductCoupon } from "./coupon-ticket";
 import type { DeliveryTerms } from "./delivery";
 import { Eyebrow } from "./eyebrow";
 import { GearGallery } from "./gear-gallery";
@@ -96,12 +98,15 @@ export function GearHero({
   delivery,
   reviews,
   size,
+  chatPhone,
 }: {
   product: StoreGear;
   category: StoreCategory;
   delivery: DeliveryTerms;
   reviews: PublicReview[];
   size?: string;
+  /** The support mobile, for the phone's WhatsApp line. */
+  chatPhone: string | null;
 }) {
   // The % OFF chip and the saving show only while an offer runs; an MRP alone
   // is struck through as before. The struck price is then the MRP, or the
@@ -110,7 +115,7 @@ export function GearHero({
   return (
     <section aria-labelledby="pdp-title" className="grid grid-cols-1 lg:grid-cols-[54%_1fr] xl:min-h-[760px]">
       <GearGallery product={product} />
-      <div className="flex flex-col gap-[18px] px-4 py-8 md:px-8 md:py-10 xl:py-14 xl:pr-16 xl:pl-14">
+      <div className="flex flex-col gap-[18px] px-4 pt-6 pb-8 max-md:gap-4 md:px-8 md:py-10 xl:py-14 xl:pr-16 xl:pl-14">
         <div className="flex items-center justify-between gap-3">
           <Eyebrow bar>
             <Link href="/" className="transition-colors hover:text-foreground">
@@ -129,11 +134,11 @@ export function GearHero({
         <div className="@container flex flex-col gap-1.5">
           <h1
             id="pdp-title"
-            className="type-display text-[length:min(44px,100cqw/6.5)] leading-[0.92] tracking-[-0.03em] md:text-[length:min(64px,100cqw/6.5)]"
+            className="type-display text-[length:min(38px,100cqw/6.5)] leading-[0.92] tracking-[-0.03em] md:text-[length:min(64px,100cqw/6.5)]"
           >
             {product.name}
           </h1>
-          <p className="text-lg leading-[26px] text-ink-muted">{gearLine(product)}</p>
+          <p className="text-lg leading-[26px] text-ink-muted max-md:line-clamp-2 max-md:text-[15px] max-md:leading-[22px]">{gearLine(product)}</p>
         </div>
         <div className="flex flex-wrap items-center gap-4 text-sm leading-5">
           {reviews.length > 0 && (
@@ -144,9 +149,9 @@ export function GearHero({
           )}
           <StockStatus product={product} />
         </div>
-        <div className="flex flex-col gap-1 border-y border-border py-4">
+        <div className="flex flex-col gap-1 border-border max-md:border-t max-md:pt-4 md:border-y md:py-4">
           <div className="flex flex-wrap items-center gap-3.5">
-            <CountUp value={product.price} className="text-[40px] leading-[44px] font-bold tracking-[-0.02em]" />
+            <CountUp value={product.price} className="text-[34px] leading-10 font-bold tracking-[-0.02em] md:text-[40px] md:leading-[44px]" />
             {product.mrp && (
               <StruckPrice play="load" className="text-lg leading-6">
                 {formatPrice(product.mrp)}
@@ -168,11 +173,21 @@ export function GearHero({
             )}
           </span>
         </div>
+        <ProductCoupon
+          product={{
+            id: product.id,
+            category: product.categorySlug,
+            price: product.price,
+            regularPrice: product.regularPrice,
+          }}
+        />
         <ProductPromises delivery={delivery} />
         <GearOptions
           key={size ?? ""}
           size={size}
           product={{
+            id: product.id,
+            categorySlug: product.categorySlug,
             slug: product.slug,
             name: product.name,
             sizes: product.sizes,
@@ -186,7 +201,8 @@ export function GearHero({
           categoryName={category.name}
           categoryHref={category.href}
         />
-        <ul aria-label="Highlights" className="mt-2 grid grid-cols-2 gap-x-6 gap-y-3">
+        <ChatLine phone={chatPhone} question={product.sizes.length ? "Not sure which size?" : "Got a question?"} />
+        <ul aria-label="Highlights" className="mt-2 grid grid-cols-2 gap-x-6 gap-y-3 max-md:hidden">
           {highlightsFor(product).map((item) => (
             <li key={item.label} className="flex items-center gap-3 text-sm leading-5 font-semibold">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-xs bg-surface-sunken">

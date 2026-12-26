@@ -5,6 +5,7 @@ import { type StoreCategory } from "@/lib/catalogue";
 import { formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
+import { StoreCoupon } from "./coupon-ticket";
 import { deliveryPromise } from "./delivery";
 import { Eyebrow } from "./eyebrow";
 
@@ -15,7 +16,8 @@ import { Eyebrow } from "./eyebrow";
  * null while the category has nothing on sale; the stats then say it is
  * coming soon. With no picture (the Shop page) there is no floodlight either,
  * and the stage is as tall as its words. `imageAlt` says what the picture is
- * (see categoryAlt).
+ * (see categoryAlt). On phones the picture is small and beside the title, so
+ * the products start on the first screen. A running code is the last thing on it.
  */
 export function CategoryHero({
   category,
@@ -58,12 +60,12 @@ export function CategoryHero({
       )}
       <div
         className={cn(
-          "site-shell relative flex flex-col gap-10 lg:flex-row lg:items-center lg:justify-between lg:gap-16 lg:py-16",
-          picture ? "py-14 lg:min-h-[520px]" : "py-10 md:py-14"
+          "site-shell relative flex flex-col gap-10 max-md:flex-row max-md:items-center max-md:gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-16 lg:py-16",
+          picture ? "py-6 md:py-14 lg:min-h-[520px]" : "py-6 md:py-14"
         )}
       >
-        <div className="flex max-w-[640px] flex-col gap-6">
-          <Eyebrow bar className="text-on-dark-muted">
+        <div className="flex min-w-0 max-w-[640px] flex-col gap-6 max-md:flex-1 max-md:gap-2.5">
+          <Eyebrow bar className="text-on-dark-muted max-md:hidden">
             <Link href="/" className="transition-colors hover:text-brand-yellow">
               Home
             </Link>
@@ -80,14 +82,18 @@ export function CategoryHero({
           </Eyebrow>
           <h1
             id="category-title"
-            className="type-display text-[56px] leading-[0.9] tracking-[-0.03em] md:text-[96px]"
+            className="type-display text-[length:min(38px,10.2vw)] leading-[0.95] tracking-[-0.03em] md:text-[96px] md:leading-[0.9]"
           >
             {category.name}
           </h1>
-          <p className="max-w-[520px] text-lg leading-7 text-on-dark-muted md:text-xl md:leading-[30px]">
+          <p className="max-w-[520px] text-[15px] leading-[22px] text-on-dark-muted md:text-xl md:leading-[30px]">
             {category.tagline}
           </p>
-          <ul className="flex flex-col gap-2 text-xs leading-4 font-semibold tracking-[0.22em] text-on-dark-muted uppercase sm:flex-row sm:flex-wrap sm:items-center sm:gap-0">
+          {/* Phones have delivery on the products; the count and starting price are enough here. */}
+          <p className="text-[13px] leading-[18px] font-semibold text-on-dark md:hidden">
+            {from === null ? "Coming soon" : `${count} ${count === 1 ? "model" : "models"} from ${formatPrice(from)}`}
+          </p>
+          <ul className="flex flex-col gap-2 max-md:hidden text-xs leading-4 font-semibold tracking-[0.22em] text-on-dark-muted uppercase sm:flex-row sm:flex-wrap sm:items-center sm:gap-0">
             {from === null ? (
               <li className="sm:pr-7">Coming soon</li>
             ) : (
@@ -100,10 +106,11 @@ export function CategoryHero({
             )}
             <li className="sm:border-l sm:border-border-on-dark sm:px-7">{deliveryPromise(deliveryFeePaise)}</li>
           </ul>
+          <StoreCoupon tone="dark" className="max-md:hidden" />
         </div>
         {picture && (
           <div
-            className="relative mx-auto w-full shrink-0 lg:mx-0"
+            className="relative mx-auto w-full shrink-0 max-md:mx-0 max-md:aspect-auto! max-md:h-[136px] max-md:w-[128px] lg:mx-0"
             style={{ maxWidth: picture.width, aspectRatio: `${picture.width} / ${picture.height}` }}
           >
             <Image
@@ -111,11 +118,14 @@ export function CategoryHero({
               alt={imageAlt}
               fill
               priority
-              sizes={`${picture.width}px`}
+              sizes={`(max-width: 767px) 128px, ${picture.width}px`}
               className={cn("object-contain drop-shadow-[0_48px_56px_rgba(0,0,0,0.75)]", imageClassName)}
             />
           </div>
         )}
+      </div>
+      <div className="site-shell relative pb-5 empty:hidden md:hidden">
+        <StoreCoupon tone="dark" className="max-w-none" />
       </div>
     </section>
   );

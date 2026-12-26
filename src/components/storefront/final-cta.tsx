@@ -14,6 +14,8 @@ export interface FinalCtaProps {
   secondary?: { label: string; href: string };
   crestSize?: number;
   titleClassName?: string;
+  /** Below md: shorter and without the crest, where the footer (which opens with one) follows close behind. */
+  compact?: boolean;
   /** A photograph dimmed behind the band. */
   backdrop?: string;
 }
@@ -27,6 +29,7 @@ export function FinalCta({
   secondary,
   crestSize = 72,
   titleClassName,
+  compact,
   backdrop,
 }: FinalCtaProps) {
   return (
@@ -55,8 +58,11 @@ export function FinalCta({
         aria-hidden="true"
         className="pointer-events-none absolute top-[-60px] left-1/2 size-[500px] -translate-x-1/2 rounded-full border border-brand-yellow/30"
       />
-      <div className="site-shell relative flex min-h-[400px] flex-col items-center justify-center gap-6 py-12 text-center md:min-h-[480px] md:gap-7 md:py-16">
-        <Crest size={crestSize} />
+      <div className={cn(
+          "site-shell relative flex min-h-[400px] flex-col items-center justify-center gap-6 py-12 text-center md:min-h-[480px] md:gap-7 md:py-16",
+          compact && "max-md:min-h-0 max-md:py-10"
+        )}>
+        <Crest size={crestSize} className={compact ? "max-md:hidden" : undefined} />
         <h2
           data-motion-split
           className={cn(

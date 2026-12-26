@@ -86,13 +86,14 @@ export function WatchReel() {
             <br />
             professionals<span className="text-brand-yellow">.</span>
           </h2>
-          <p className="max-w-[480px] text-[15px] leading-[22px] text-on-dark-subtle md:text-lg md:leading-7">
+          <p className="max-w-[480px] text-on-dark-subtle max-md:hidden md:text-lg md:leading-7">
             From the nets to the workshop: the players who pick up an Astaad, and the hands that shape every bat.
           </p>
           <Button
             render={<a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" />}
             nativeButton={false}
-            className="self-start"
+            // The Instagram section, right below on phones, has the same button.
+            className="self-start max-md:hidden"
           >
             <InstagramGlyph className="size-5" />
             Follow @{INSTAGRAM_HANDLE}

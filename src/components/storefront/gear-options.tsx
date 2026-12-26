@@ -6,6 +6,7 @@ import { ArrowRight } from "lucide-react";
 import { Radio as RadioPrimitive } from "@base-ui/react/radio";
 
 import { BuyButtons } from "@/components/cart/buy-buttons";
+import { StickyBuyBar } from "@/components/cart/sticky-buy-bar";
 import { RadioGroup } from "@/components/ui/radio-group";
 import { gearCartItem } from "@/lib/cart";
 import { HANDS, type Hand } from "@/lib/catalogue";
@@ -57,7 +58,7 @@ function OptionPills({
 
 export type GearOptionsProduct = Pick<
   StoreGear,
-  "slug" | "name" | "sizes" | "hands" | "variants" | "usualSize" | "soldOut" | "regularPrice" | "lowStockThreshold"
+  "id" | "categorySlug" | "slug" | "name" | "sizes" | "hands" | "variants" | "usualSize" | "soldOut" | "regularPrice" | "lowStockThreshold"
 >;
 
 /**
@@ -137,9 +138,20 @@ export function GearOptions({
           productName={`Astaad ${product.name}`}
           soldOut={variantSoldOut(product, variant)}
         />
+        <StickyBuyBar
+          item={gearCartItem(product, variant)}
+          product={{
+            id: product.id,
+            category: product.categorySlug,
+            price: variant.price,
+            regularPrice: variant.regularPrice,
+          }}
+          productName={`Astaad ${product.name}`}
+          soldOut={variantSoldOut(product, variant)}
+        />
         <Link
           href={categoryHref}
-          className="inline-flex h-11 items-center gap-2 self-start border-b-2 border-brand-yellow px-1 text-[13px] leading-[18px] font-bold tracking-[0.08em] uppercase transition-colors hover:text-ink-muted"
+          className="inline-flex h-11 items-center gap-2 self-start max-md:hidden border-b-2 border-brand-yellow px-1 text-[13px] leading-[18px] font-bold tracking-[0.08em] uppercase transition-colors hover:text-ink-muted"
         >
           Shop all {categoryName.toLowerCase()}
           <ArrowRight className="size-4" strokeWidth={2.2} aria-hidden="true" />

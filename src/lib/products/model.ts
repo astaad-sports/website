@@ -24,7 +24,7 @@ import {
   type GearOffered,
   type GearProduct,
 } from "@/lib/catalogue";
-import { bestOffer, coversShort, offerApplies, offerHeadline, offerPrice, offerRuns, type OfferTerms } from "@/lib/offers/model";
+import { bestOffer, coversShort, offerApplies, offerHeadline, offerPrice, offerRuns, type OfferTarget, type OfferTerms } from "@/lib/offers/model";
 import type { ProductRating } from "@/lib/reviews/model";
 
 import {
@@ -676,6 +676,28 @@ export function announcedProducts(
     bats: catalogue.bats.filter((bat) => offerApplies(offer, { id: bat.id, category: "bats" })),
     gear: catalogue.gear.filter((product) => offerApplies(offer, { id: product.id, category: product.categorySlug })),
   };
+}
+
+/** An announced offer that comes with a code to enter. */
+export type CodeOffer = StoreAnnouncement & { code: string };
+
+/** The announced code that takes the most off: this product, or with none given any of them. */
+export function bestCode(announcements: StoreAnnouncement[], target?: OfferTarget): CodeOffer | null {
+  let best: CodeOffer | null = null;
+  for (const offer of announcements) {
+    if (!offer.code || (target && !offerApplies(offer, target))) continue;
+    if (!best || offer.percentOff > best.percentOff) best = { ...offer, code: offer.code };
+  }
+  return best;
+}
+
+/**
+ * What a product costs with a code, as the cart prices it: off the regular
+ * price, since offers never add up. Null when the price is already as low.
+ */
+export function priceWithCode(product: { price: number; regularPrice: number }, offer: Pick<CodeOffer, "percentOff">): number | null {
+  const price = offerPrice(product.regularPrice, offer.percentOff);
+  return price < product.price ? price : null;
 }
 
 /** Products with an offer taking money off now, the biggest saving first. */

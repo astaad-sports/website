@@ -8,9 +8,13 @@ import { gsap, useGSAP, withMotion } from "@/components/motion/gsap";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { priceCart } from "@/lib/cart";
+import { formatPaise } from "@/lib/format";
 import { normaliseCode, type AppliedCoupon } from "@/lib/offers/model";
 import { checkCoupon, type CheckCouponResult } from "@/lib/orders/actions";
+import { bestCode } from "@/lib/products/model";
 
+import { useCatalogue } from "./catalogue-provider";
 import { useCart } from "./use-cart";
 
 const FAILED = "Something went wrong. Try again.";
@@ -141,8 +145,21 @@ function CouponStatus({
   );
 }
 
+/** The announced code that would lower this cart's total now, and by how much; null when none would. */
+function useSuggestedCode(source: "cart" | "buy-now") {
+  const catalogue = useCatalogue();
+  const { items, priced } = useCart(source);
+  const offer = bestCode(catalogue.announcements);
+  if (!offer || !items || !priced) return null;
+  // Its dates were checked when it was announced, so any start does here.
+  const coupon: AppliedCoupon = { ...offer, startsAt: new Date(0).toISOString() };
+  const savesPaise = priced.subtotalPaise - priceCart(items, catalogue, coupon, null).subtotalPaise;
+  return savesPaise > 0 ? { code: offer.code, percentOff: offer.percentOff, savesPaise } : null;
+}
+
 /**
- * The coupon box in the cart and the checkout: a code field and Apply,
+ * The coupon box in the cart and the checkout: the running code with an
+ * Apply of its own when it would save money, then a code field and Apply,
  * checked on the server, then the coupon's status with Remove. Focus follows
  * the change: to Remove once a code is applied, back to the field once it is
  * removed. A stored code that no longer works is removed when the page opens,
@@ -161,6 +178,7 @@ export function CouponBox({ source = "cart" }: { source?: "cart" | "buy-now" }) 
   const removeRef = useRef<HTMLButtonElement>(null);
   const focusNext = useRef<"input" | "remove" | null>(null);
   const [justApplied, setJustApplied] = useState(false);
+  const suggested = useSuggestedCode(source);
 
   // Runs once the field or Remove has rendered in place of the other.
   useEffect(() => {
@@ -176,11 +194,15 @@ export function CouponBox({ source = "cart" }: { source?: "cart" | "buy-now" }) 
       inputRef.current?.focus();
       return;
     }
+    submit(code);
+  }
+
+  function submit(entered: string) {
     setError(null);
     startTransition(async () => {
       let result: CheckCouponResult;
       try {
-        result = await checkCoupon(code);
+        result = await checkCoupon(entered);
       } catch {
         result = { ok: false, error: FAILED };
       }
@@ -218,6 +240,19 @@ export function CouponBox({ source = "cart" }: { source?: "cart" | "buy-now" }) 
         />
       ) : (
         <form onSubmit={apply} noValidate aria-busy={pending} className="flex flex-col gap-2">
+          {suggested && (
+            <div className="mb-2 flex items-center gap-3 rounded-xs border border-dashed border-brand-yellow-hover bg-brand-yellow/15 py-2.5 pr-2.5 pl-3.5">
+              <p className="flex min-w-0 flex-1 flex-col">
+                <span className="text-[15px] leading-5 font-bold">Save {formatPaise(suggested.savesPaise)}</span>
+                <span className="text-[13px] leading-[18px] break-all text-ink-muted">
+                  {suggested.percentOff}% off with {suggested.code}
+                </span>
+              </p>
+              <Button type="button" disabled={pending} onClick={() => submit(suggested.code)} className="shrink-0 px-5">
+                Apply<span className="sr-only"> {suggested.code}</span>
+              </Button>
+            </div>
+          )}
           <Label htmlFor={`${id}-code`}>Coupon code</Label>
           <div className="flex gap-2">
             <Input

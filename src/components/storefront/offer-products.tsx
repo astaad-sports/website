@@ -10,15 +10,16 @@ const isGear = (product: StoreBat | StoreGear): product is StoreGear => "categor
 
 /**
  * The products an offer covers: two small cards to a row on phones, the shop's
- * plates from md. They rise in as they scroll into view.
+ * plates from md. They rise in as they scroll into view. `withCode` shows what
+ * each costs with the running coupon, on phones.
  */
-export function OfferProducts({ products }: { products: (StoreBat | StoreGear)[] }) {
+export function OfferProducts({ products, withCode }: { products: (StoreBat | StoreGear)[]; withCode?: boolean }) {
   return (
     <Reveal>
       <ul className="grid grid-cols-2 gap-x-3 gap-y-8 md:hidden">
         {products.map((product) => (
           <li key={product.id} data-reveal className="min-w-0">
-            <KitMiniCard {...(isGear(product) ? gearTile(product) : batTile(product))} className="w-auto min-w-0" />
+            <KitMiniCard {...(isGear(product) ? gearTile(product) : batTile(product))} withCode={withCode} className="w-auto min-w-0" />
           </li>
         ))}
       </ul>

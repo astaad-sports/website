@@ -30,13 +30,15 @@ export const PRODUCT_TRUST: TrustItem[] = [
 export function TrustStrip({
   items,
   tone = "light",
+  className,
 }: {
   items: TrustItem[];
   tone?: "light" | "sunken";
+  className?: string;
 }) {
   const sunken = tone === "sunken";
   return (
-    <section className={sunken ? "bg-surface-sunken" : "bg-surface"}>
+    <section className={cn(sunken ? "bg-surface-sunken" : "bg-surface", className)}>
       <ul
         aria-label="Why Astaad"
         data-motion-stagger
@@ -91,5 +93,25 @@ export function TrustStrip({
         ))}
       </ul>
     </section>
+  );
+}
+
+const PHONE_LINE = [
+  { icon: Truck, label: "Delivery across India" },
+  { icon: RotateCcw, label: "Returns within 7 days" },
+  { icon: Lock, label: "UPI, cards, net banking" },
+];
+
+/** The phone's short version, near the top of the home page: three reasons in one line, below md only. */
+export function TrustLine() {
+  return (
+    <ul aria-label="Why Astaad" className="site-shell flex divide-x divide-border border-t border-border py-3 md:hidden">
+      {PHONE_LINE.map((item) => (
+        <li key={item.label} className="flex flex-1 flex-col items-center gap-1.5 px-2 text-center text-xs leading-4 font-medium text-balance">
+          <item.icon className="size-[18px]" strokeWidth={1.5} aria-hidden="true" />
+          {item.label}
+        </li>
+      ))}
+    </ul>
   );
 }

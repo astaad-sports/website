@@ -32,6 +32,7 @@ export function SizeGuideSection() {
         <SectionHeading
           id="size-title"
           compact
+          plainOnPhones
           eyebrow="Size guide · English Willow"
           title="Find the right fit for your game."
         />

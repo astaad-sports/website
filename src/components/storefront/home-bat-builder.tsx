@@ -30,6 +30,7 @@ import { findVariant, startingVariant } from "@/lib/products/variants";
 import { ChoiceButtons, FreeChip, OptionGroup, useBatConfig, YesNo } from "./bat-options";
 import { BladeEngraving } from "./blade-engraving";
 import { OfferNote } from "./offer-note";
+import { PointedBat } from "./pointed-bat";
 import { SectionHeading } from "./section-heading";
 import { StruckPrice } from "./struck-price";
 
@@ -42,49 +43,34 @@ function choicesNote({ toes, engraving, matchReady, scuffSheet }: StoreBat["cust
 }
 
 /**
- * On phones the builder would fill several screens, so it is a small card for
- * `bat` and a button to its own page, where the same choices are.
+ * On phones the builder would fill several screens, so it is one card: `bat`
+ * with its choices pointed out, and a button to its own page, where they are made.
  */
 function BuildTeaser({ bat }: { bat: StoreBat }) {
   return (
-    <div className="flex flex-col gap-3 md:hidden">
-      <div className="relative flex items-center gap-4 overflow-hidden rounded-xs bg-surface-dark p-4 text-on-dark">
-        <div
-          aria-hidden="true"
-          className="absolute top-1/2 left-[-40px] size-[200px] -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(254,197,2,0.22)_0%,rgba(254,197,2,0)_66%)]"
-        />
-        <div className="relative h-[150px] w-[60px] shrink-0">
-          <Image
-            src={bat.images[0]}
-            alt={`Astaad ${bat.name} bat`}
-            fill
-            sizes="60px"
-            className="object-contain drop-shadow-[0_16px_20px_rgba(0,0,0,0.8)]"
-          />
-        </div>
-        <div className="relative flex min-w-0 flex-col gap-0.5">
-          <span className="text-[11px] leading-[14px] font-medium tracking-[0.2em] text-on-dark-subtle uppercase">
-            Building
-          </span>
+    <div className="flex flex-col gap-4 rounded-xs bg-surface-dark p-4 text-on-dark md:hidden">
+      <PointedBat src={bat.faceImage} />
+      <div className="flex items-end justify-between gap-4">
+        <span className="flex min-w-0 flex-col">
           <span className="text-lg leading-6 font-bold">{bat.name}</span>
           <span className="text-[13px] leading-[18px] text-on-dark-subtle">{bat.grade}</span>
-          <span className="mt-1.5 flex flex-wrap items-baseline gap-x-2">
-            <span className="text-xl leading-[26px] font-bold">{formatPrice(bat.price)}</span>
-            {bat.mrp > bat.price && (
-              <StruckPrice className="text-xs leading-4">
-                {/* "MRP" only for a real one: with none, an offer strikes out the regular price. */}
-                {bat.mrp > bat.regularPrice && "MRP "}
-                {formatPrice(bat.mrp)}
-              </StruckPrice>
-            )}
-          </span>
-          {bat.offer && <OfferNote offer={bat.offer} tone="dark" truncate className="mt-1" />}
-        </div>
+        </span>
+        <span className="flex shrink-0 flex-col items-end">
+          <span className="text-lg leading-6 font-bold">{formatPrice(bat.price)}</span>
+          {bat.mrp > bat.price && (
+            <StruckPrice className="text-[13px] leading-[18px] text-on-dark-subtle">
+              {/* "MRP" only for a real one: with none, an offer strikes out the regular price. */}
+              {bat.mrp > bat.regularPrice && "MRP "}
+              {formatPrice(bat.mrp)}
+            </StruckPrice>
+          )}
+        </span>
       </div>
+      {bat.offer && <OfferNote offer={bat.offer} tone="dark" truncate />}
       <Button
-        render={<Link href={`/bats/${bat.slug}`} />}
+        render={<Link href={`/bats/${bat.slug}#build`} />}
         nativeButton={false}
-        className="h-13 w-full rounded-xs text-sm font-bold"
+        className="h-13 w-full rounded-xs text-[15px] font-bold"
       >
         Build your bat
         <ArrowRight className="size-4" strokeWidth={2.2} aria-hidden="true" />
@@ -131,6 +117,7 @@ export function HomeBatBuilder({ bat }: { bat: StoreBat }) {
           id="build-title"
           face="display"
           compact
+          plainOnPhones
           eyebrow="Customization · English Willow only"
           title="Build your bat"
           aside={

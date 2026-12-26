@@ -11,7 +11,7 @@ import { SectionHeading } from "./section-heading";
 
 /**
  * "What players are buying." — up to four tiles; the arrows scroll the row on
- * tablets. On phones, a row of smaller cards to swipe through.
+ * tablets. On phones, smaller cards two to a row, all on show.
  */
 export function Bestsellers({ items }: { items: KitTile[] }) {
   const row = useRef<HTMLDivElement>(null);
@@ -31,6 +31,7 @@ export function Bestsellers({ items }: { items: KitTile[] }) {
       <SectionHeading
         id="best-title"
         compact
+        plainOnPhones
         eyebrow="Bestsellers"
         title="What players are buying."
         aside={
@@ -58,11 +59,11 @@ export function Bestsellers({ items }: { items: KitTile[] }) {
       <ul
         aria-label="Bestsellers"
         data-motion-stagger
-        className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 md:hidden"
+        className="grid grid-cols-2 gap-x-3 gap-y-6 md:hidden"
       >
         {items.map((item) => (
-          <li key={item.slug} className="shrink-0 snap-start">
-            <KitMiniCard {...item} />
+          <li key={item.slug} className="min-w-0">
+            <KitMiniCard {...item} className="w-auto" />
           </li>
         ))}
       </ul>

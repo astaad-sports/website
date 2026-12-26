@@ -38,8 +38,9 @@ export default async function ShopPage() {
           parent={null}
         />
         <ShopGrid bats={bats} gear={catalogue.gear} />
-        <TrustStrip items={PRODUCT_TRUST} tone="sunken" />
+        <TrustStrip items={PRODUCT_TRUST} tone="sunken" className="max-md:hidden" />
         <FinalCta
+          compact
           label="Shop Astaad"
           title="Ready for your"
           highlight="bigger innings?"
@@ -48,7 +49,7 @@ export default async function ShopPage() {
         />
       </main>
       <SiteFooter />
-      <MobileTabBar />
+      <MobileTabBar chatPhone={settings.supportPhone} />
     </>
   );
 }

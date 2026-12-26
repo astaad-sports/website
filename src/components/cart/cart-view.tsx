@@ -61,7 +61,7 @@ export function CartView() {
   if (priced.lines.length === 0) return <EmptyCart />;
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
+    <div className="grid gap-8 max-md:gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
       <ul aria-label="Items in your cart" className="flex flex-col gap-3">
         {priced.lines.map((line) => (
           <li key={line.key}>

@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 
 import { CardCover } from "./card-cover";
 import { CardRating } from "./card-rating";
+import { CodePrice } from "./coupon-ticket";
 import type { KitTile } from "./kit-tiles";
 import { OfferNote } from "./offer-note";
 import { OutOfStockChip } from "./out-of-stock-chip";
@@ -26,6 +27,7 @@ const CHIP = "h-6 rounded-xs bg-surface-dark px-2.5 text-xs leading-6 font-bold 
  * The phone's 164px product card for a row that scrolls sideways: the cut-out
  * on grey, the name on two lines, its rating once reviewed, the price and a
  * round add-to-cart button. In a grid, `className` sets its width instead.
+ * `withCode` adds what it costs with the running coupon.
  */
 export function KitMiniCard({
   name,
@@ -41,14 +43,16 @@ export function KitMiniCard({
   soldOut,
   offer,
   rating,
+  codeProduct,
+  withCode = false,
   className,
-}: KitTile & { className?: string }) {
+}: KitTile & { withCode?: boolean; className?: string }) {
   // The cut-out keeps its shape inside a 136 × 148 box.
   const scale = Math.min(136 / imageWidth, 148 / imageHeight);
   const width = Math.round(imageWidth * scale);
   const height = Math.round(imageHeight * scale);
   return (
-    <article className={cn("relative flex w-[164px] flex-col", className)}>
+    <article className={cn("relative flex h-full w-[164px] flex-col", className)}>
       <div className="relative flex h-[172px] items-center justify-center overflow-hidden rounded-xs bg-surface-sunken">
         <Image
           src={image}
@@ -66,15 +70,15 @@ export function KitMiniCard({
           {badge && <span className={CHIP}>{badge}</span>}
         </span>
       )}
-      <span className="mt-2.5 line-clamp-2 min-h-10 text-sm leading-5 font-semibold">
+      <span className="mt-2.5 line-clamp-2 text-sm leading-5 font-semibold">
         <Link href={href}>{name}</Link>
       </span>
       <CardRating rating={rating} className="mt-0.5 self-start" />
       {offer && <OfferNote offer={offer} truncate className="mt-0.5 text-xs leading-4" />}
-      <div className="mt-1.5 flex items-center justify-between gap-2">
+      <div className="mt-auto flex items-center justify-between gap-2 pt-1.5">
         <span className="flex min-w-0 flex-col">
           <span className="text-base leading-[22px] font-bold">{formatPrice(price)}</span>
-          {mrp && <StruckPrice className="text-xs leading-4">{formatPrice(mrp)}</StruckPrice>}
+          {mrp && <StruckPrice className="self-start text-xs leading-4">{formatPrice(mrp)}</StruckPrice>}
         </span>
         <AddToCartButton
           item={cartItem}
@@ -87,6 +91,7 @@ export function KitMiniCard({
           <ShoppingCart className="size-[18px]" strokeWidth={2} aria-hidden="true" />
         </AddToCartButton>
       </div>
+      {withCode && <CodePrice product={codeProduct} className="mt-1 text-xs leading-4" />}
       <CardCover href={href} />
     </article>
   );

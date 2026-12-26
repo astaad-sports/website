@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { RadioGroup } from "@/components/ui/radio-group";
 import { STORE_CATEGORIES } from "@/lib/catalogue";
 import { BAT_SUBCATEGORIES, type StoreBat, type StoreGear } from "@/lib/products/model";
-import { cn } from "@/lib/utils";
 
 import { BatPlate } from "./bat-plate";
 import { GearPlate } from "./gear-plate";
@@ -61,8 +60,8 @@ const EVERYTHING = "all";
 /**
  * Products with a count and sort pills, each drawn by `plate`; `empty` stands
  * in when there are none. With `groups`, a row of tabs above narrows the grid
- * to one of them; `allLabel` names the tab that shows everything. With `card`,
- * phones get two columns of those smaller cards in place of the plates.
+ * to one of them; `allLabel` names the tab that shows everything. Phones get
+ * two columns of smaller cards, each drawn by `card`, in place of the plates.
  */
 function SortableGrid<T extends { id: string; price: number }>({
   products,
@@ -74,7 +73,7 @@ function SortableGrid<T extends { id: string; price: number }>({
 }: {
   products: T[];
   plate: (product: T) => ReactNode;
-  card?: (product: T) => ReactNode;
+  card: (product: T) => ReactNode;
   empty?: ReactNode;
   groups?: GridGroup<T>[];
   allLabel?: string;
@@ -92,7 +91,7 @@ function SortableGrid<T extends { id: string; price: number }>({
   return (
     <section
       aria-labelledby="products-title"
-      className="site-shell flex flex-col gap-8 py-16 md:pt-20"
+      className="site-shell flex flex-col gap-8 py-16 max-md:gap-4 max-md:pt-4 max-md:pb-10 md:pt-20"
     >
       {groups.length > 0 && (
         <RadioGroup
@@ -113,21 +112,21 @@ function SortableGrid<T extends { id: string; price: number }>({
           ))}
         </RadioGroup>
       )}
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <h2 id="products-title" className="type-heading-md">
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <h2 id="products-title" className="type-heading-md max-md:sr-only">
           {shown.length} {shown.length === 1 ? "product" : "products"}
         </h2>
         <RadioGroup
           aria-label="Sort products"
           value={sort}
           onValueChange={(next) => setSort(next as SortKey)}
-          className="flex w-auto flex-wrap gap-2"
+          className="no-scrollbar flex w-auto gap-2 max-md:-mx-4 max-md:overflow-x-auto max-md:px-4 md:flex-wrap"
         >
           {SORTS.map((option) => (
             <RadioPrimitive.Root
               key={option.key}
               value={option.key}
-              className="inline-flex h-11 cursor-pointer items-center justify-center rounded-full border-2 px-5 text-[13px] leading-5 font-bold tracking-[0.06em] text-foreground uppercase transition-colors data-checked:border-surface-dark data-checked:bg-surface-dark data-checked:text-brand-yellow not-data-checked:border-border not-data-checked:bg-surface-raised not-data-checked:hover:border-border-strong"
+              className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 px-5 text-[13px] whitespace-nowrap max-md:h-10 max-md:border max-md:px-4 max-md:tracking-normal max-md:normal-case leading-5 font-bold tracking-[0.06em] text-foreground uppercase transition-colors data-checked:border-surface-dark data-checked:bg-surface-dark data-checked:text-brand-yellow not-data-checked:border-border not-data-checked:bg-surface-raised not-data-checked:hover:border-border-strong"
             >
               {option.label}
             </RadioPrimitive.Root>
@@ -137,14 +136,12 @@ function SortableGrid<T extends { id: string; price: number }>({
 
       {sorted.length > 0 ? (
         <>
-          {card && (
-            <div className="grid grid-cols-2 gap-x-3 gap-y-8 md:hidden">
-              {sorted.map((product) => (
-                <Fragment key={product.id}>{card(product)}</Fragment>
-              ))}
-            </div>
-          )}
-          <div className={cn("grid gap-6 sm:grid-cols-2 xl:grid-cols-3", card && "max-md:hidden")}>
+          <div className="grid grid-cols-2 gap-x-3 gap-y-8 md:hidden">
+            {sorted.map((product) => (
+              <Fragment key={product.id}>{card(product)}</Fragment>
+            ))}
+          </div>
+          <div className="grid gap-6 max-md:hidden sm:grid-cols-2 xl:grid-cols-3">
             {sorted.map((product) => (
               <Fragment key={product.id}>{plate(product)}</Fragment>
             ))}
@@ -169,6 +166,7 @@ export function CategoryGrid({
     <SortableGrid
       products={products}
       plate={(product) => <GearPlate product={product} />}
+      card={(product) => <KitMiniCard {...gearTile(product)} className="w-auto min-w-0" />}
       empty={
         <EmptyShelf
           title={`No ${categoryName.toLowerCase()} yet.`}
@@ -202,6 +200,7 @@ export function BatGrid({ bats, noun, ranges }: { bats: StoreBat[]; noun: string
     <SortableGrid
       products={bats}
       plate={(bat) => <BatPlate bat={bat} />}
+      card={(bat) => <KitMiniCard {...batTile(bat)} className="w-auto min-w-0" />}
       // One range alone needs no tabs.
       groups={ranges && groups.length > 1 ? groups : []}
       allLabel="All bats"

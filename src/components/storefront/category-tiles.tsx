@@ -6,7 +6,6 @@ import { STORE_CATEGORIES, type StoreCategory } from "@/lib/catalogue";
 import { formatPrice } from "@/lib/format";
 import type { CategorySlug, CategoryStats } from "@/lib/products/model";
 import { categoryAlt } from "@/lib/seo/titles";
-import { cn } from "@/lib/utils";
 
 import { SectionHeading } from "./section-heading";
 
@@ -56,21 +55,26 @@ function CategoryTile({ category, stats }: { category: StoreCategory; stats: Cat
   );
 }
 
-/** The phone's round category chip: the cut-out in a circle, the name, and the lowest price. */
+/** One word each, so five fit side by side on a phone. */
+const SHORT_NAMES: Record<string, string> = {
+  "batting-pads": "Pads",
+  "batting-gloves": "Gloves",
+  "cricket-kitbags": "Kitbags",
+};
+
+/** The phone's category tile, a fifth of the screen wide: the cut-out on grey, a one-word name and the lowest price. */
 function CategoryChip({ category, stats }: { category: StoreCategory; stats: CategoryStats }) {
-  const bats = category.kind === "bats";
   const size = chipSize(category);
   return (
-    <Link href={category.href} className="flex w-[84px] shrink-0 snap-start flex-col items-center gap-2 text-center">
-      <span
-        className={cn(
-          "flex size-[76px] items-center justify-center rounded-full bg-surface-circle",
-          bats ? "border-2 border-brand-yellow" : "border border-border"
-        )}
-      >
+    <Link
+      href={category.href}
+      aria-label={`${category.name}, ${stats.from === null ? "coming soon" : `from ${formatPrice(stats.from)}`}`}
+      className="flex min-w-0 flex-1 flex-col items-center gap-1.5 text-center"
+    >
+      <span className="flex h-[84px] w-full items-center justify-center rounded-xs bg-surface-sunken">
         <Image
           src={category.image}
-          alt={categoryAlt(category)}
+          alt=""
           width={size.width}
           height={size.height}
           sizes="64px"
@@ -78,37 +82,38 @@ function CategoryChip({ category, stats }: { category: StoreCategory; stats: Cat
           className="object-contain drop-shadow-[0_6px_6px_rgba(14,14,14,0.2)]"
         />
       </span>
-      <span className="flex flex-col gap-0.5">
-        <span className={cn("line-clamp-2 min-h-8 text-[12.5px] leading-4", bats ? "font-bold" : "font-semibold")}>{category.name}</span>
-        <span className="text-[11px] leading-[14px] text-ink-muted">
-          {stats.from === null ? "Coming soon" : `from ${formatPrice(stats.from)}`}
+      <span className="flex flex-col">
+        <span className="text-[13px] leading-[18px] font-semibold">{SHORT_NAMES[category.slug] ?? category.name}</span>
+        <span className="text-[11px] leading-[14px] whitespace-nowrap text-ink-muted tabular-nums">
+          {stats.from === null ? "Soon" : `${formatPrice(stats.from)}+`}
         </span>
       </span>
     </Link>
   );
 }
 
-/** The cut-out's size inside the 76px circle: its tile placement scaled to fit a 54px box (60px tall for the bats). */
-function chipSize({ tile, kind }: StoreCategory): { width: number; height: number } {
-  const box = kind === "bats" ? 60 : 54;
+/** The cut-out's size on its grey tile: its desktop placement scaled to fit a 54px box (68px for the tall bats and kitbags). */
+function chipSize({ tile }: StoreCategory): { width: number; height: number } {
+  const box = tile.height > tile.width * 1.5 ? 68 : 54;
   const scale = box / Math.max(tile.width, tile.height);
   return { width: Math.round(tile.width * scale), height: Math.round(tile.height * scale) };
 }
 
 /**
  * "Everything for the crease." — the five numbered category tiles, with what
- * each has on sale. On phones, a row of round chips that scrolls sideways.
+ * each has on sale. On phones, all five fit side by side.
  */
 export function CategoryTiles({ stats }: { stats: Record<CategorySlug, CategoryStats> }) {
   return (
     <section
       id="categories"
       aria-labelledby="cat-title"
-      className="site-shell flex flex-col gap-4 pt-6 pb-6 md:gap-10 md:pt-[72px] md:pb-4 xl:h-[480px] xl:pb-0"
+      className="site-shell flex flex-col gap-3.5 pt-5 pb-5 md:gap-10 md:pt-[72px] md:pb-4 xl:h-[480px] xl:pb-0"
     >
       <SectionHeading
         id="cat-title"
         compact
+        plainOnPhones
         eyebrow="Shop by category"
         title="Everything for the crease."
         aside={
@@ -117,9 +122,9 @@ export function CategoryTiles({ stats }: { stats: Record<CategorySlug, CategoryS
           </p>
         }
       />
-      <ul data-motion-stagger className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 md:hidden">
+      <ul data-motion-stagger className="flex gap-2 md:hidden">
         {STORE_CATEGORIES.map((category) => (
-          <li key={category.slug} className="flex">
+          <li key={category.slug} className="flex min-w-0 flex-1">
             <CategoryChip category={category} stats={stats[category.slug as CategorySlug]} />
           </li>
         ))}
