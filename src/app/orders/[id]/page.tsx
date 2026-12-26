@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 
+import { hasDatabase } from "@/db";
 import { OrderView } from "@/components/orders/order-view";
 import { getGuestOrder } from "@/db/orders";
 
@@ -20,7 +21,7 @@ export const metadata: Metadata = {
  */
 export default async function GuestOrderPage({ params, searchParams }: PageProps<"/orders/[id]">) {
   const [{ id }, { placed }] = await Promise.all([params, searchParams]);
-  if (!z.uuid().safeParse(id).success || !process.env.DATABASE_URL) notFound();
+  if (!z.uuid().safeParse(id).success || !hasDatabase()) notFound();
   const order = await getGuestOrder(id);
   if (!order) notFound();
 

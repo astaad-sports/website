@@ -17,7 +17,7 @@
     "preview": "bun run build:cloudflare && opennextjs-cloudflare preview",
     "deploy": "bun scripts/check-cloudflare.ts && bun run build:cloudflare && opennextjs-cloudflare deploy",
     "deploy:preview": "bun scripts/check-cloudflare.ts && bun run build:cloudflare && opennextjs-cloudflare deploy -- --var DEPLOY_ENV:preview",
-    "build:cloudflare": "opennextjs-cloudflare build && bun scripts/drop-local-env.ts"
+    "build:cloudflare": "opennextjs-cloudflare build && bun scripts/after-cloudflare-build.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",

@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 
+import { hasDatabase } from "@/db";
 import { attachMagicRazorpayOrder, createMagicCheckout, getMagicCheckoutByRazorpayOrder } from "@/db/magic-checkouts";
 import { getCurrentUser } from "@/lib/auth/session";
 import { isTestAccount } from "@/lib/auth/test-account";
@@ -43,7 +44,7 @@ const startSchema = z.object({ items: z.array(cartItemSchema).min(1).max(MAX_LIN
  * now opens the store's own checkout, which says what is wrong.
  */
 export async function startMagicCheckout(input: unknown): Promise<StartMagicCheckoutResult> {
-  if (!process.env.DATABASE_URL) return { ok: false };
+  if (!hasDatabase()) return { ok: false };
   const parsed = startSchema.safeParse(input);
   if (!parsed.success) return { ok: false };
 

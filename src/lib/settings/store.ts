@@ -2,6 +2,7 @@ import "server-only";
 
 import { unstable_cache } from "next/cache";
 
+import { hasDatabase } from "@/db";
 import { readSettings } from "@/db/settings";
 import { CATALOGUE_REVALIDATE, PRODUCTS_TAG } from "@/lib/products/catalogue";
 
@@ -24,7 +25,7 @@ export const getStoreSettings = unstable_cache(
 
 /** The settings straight from the database, for pricing an order. */
 export async function getFreshSettings(): Promise<Settings> {
-  if (!process.env.DATABASE_URL) return DEFAULT_SETTINGS;
+  if (!hasDatabase()) return DEFAULT_SETTINGS;
   const row = await readSettings();
   if (!row) return DEFAULT_SETTINGS;
   return {

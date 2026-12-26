@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 
 import { headers } from "next/headers";
 
+import { hasDatabase } from "@/db";
 import { getProductById } from "@/db/products";
 import { linkReview } from "@/db/review-customers";
 import { countReviewsFrom, createReview } from "@/db/reviews";
@@ -51,7 +52,7 @@ export async function submitReview(_previous: ReviewFormState, form: FormData): 
   const website = form.get("website");
   if (typeof website === "string" && website.trim()) return { sent };
 
-  if (!process.env.DATABASE_URL) return { error: "Reviews can't be sent right now. Please contact us instead." };
+  if (!hasDatabase()) return { error: "Reviews can't be sent right now. Please contact us instead." };
 
   const sender = await senderHash();
   if (sender && (await countReviewsFrom(sender, new Date(Date.now() - 86_400_000))) >= DAILY_LIMIT) {

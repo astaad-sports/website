@@ -21,7 +21,7 @@
   "hyperdrive": [
     // Made with --caching-disabled: stock, sessions and prices must be fresh.
     // localConnectionString is only for `bun run preview` on this computer.
-    { "binding": "HYPERDRIVE", "id": "", "localConnectionString": "postgres://postgres@localhost:54329/astaad" }
+    { "binding": "HYPERDRIVE", "id": "", "localConnectionString": "postgres://postgres:postgres@localhost:54329/astaad" }
   ],
   "images": { "binding": "IMAGES" },
   "durable_objects": {

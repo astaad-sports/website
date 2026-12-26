@@ -1,0 +1,14 @@
+;; DNS records for astaadsports.com, for Cloudflare: DNS > Records > Import and Export > Import.
+;; Leave "Proxy imported DNS records" OFF.
+
+;; Order emails (Resend)
+resend._domainkey.astaadsports.com.	3600	IN	TXT	"p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCmhHQkp4cwqGtaThJ1J0nbeHCKYavCSg/Ma2nyDOmADKa24RYC4o/9O+rfDvJ+xcQy+7KK1UzSu4N5WPOnqAHIHP/v4ghZtf9Htzsl4SfEDnNYGhBLnRg1faXJ7stMGAVEF8/QKXrmI8Pmii4dQZq9wBSydQz8K8jbFy6E4uOwIwIDAQAB"
+send.astaadsports.com.	3600	IN	TXT	"v=spf1 include:amazonses.com ~all"
+send.astaadsports.com.	3600	IN	MX	10 feedback-smtp.ap-northeast-1.amazonses.com.
+
+;; Google Search Console and Merchant Center
+astaadsports.com.	3600	IN	TXT	"google-site-verification=B1zJK54lNmeVClR6wWTGCkz-gvPCJT3IEP2WJBh4nhA"
+
+;; The website, on Vercel until the Cloudflare version goes live (these two are deleted then)
+astaadsports.com.	300	IN	CNAME	b4a09e498ae4fc54.vercel-dns-017.com.
+www.astaadsports.com.	300	IN	CNAME	cname.vercel-dns-017.com.

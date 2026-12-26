@@ -1,5 +1,6 @@
 "use server";
 
+import { hasDatabase } from "@/db";
 import { getOrderForTracking } from "@/db/orders";
 import type { Order } from "@/db/schema";
 import { normalisePhone } from "@/lib/checkout";
@@ -31,7 +32,7 @@ export async function trackOrder(_previous: TrackOrderState, form: FormData): Pr
   if (!/^\d{10}$/.test(phone)) fieldErrors.phone = "Enter the 10-digit mobile number you gave at checkout.";
   if (!number || fieldErrors.phone) return { fieldErrors };
 
-  if (!process.env.DATABASE_URL) return { error: "Order tracking isn't available right now. Please contact us." };
+  if (!hasDatabase()) return { error: "Order tracking isn't available right now. Please contact us." };
   const order = await getOrderForTracking(number, phone);
   if (!order) {
     return {

@@ -13,6 +13,8 @@ mock.module("@/db/orders", () => ({
   },
 }));
 
+mock.module("@/db", () => ({ hasDatabase: () => true }));
+
 const { trackOrder } = await import("./track");
 
 function form(number: string, phone: string): FormData {
@@ -43,7 +45,6 @@ describe("tracking an order", () => {
   beforeEach(() => {
     lookups.length = 0;
     found = undefined;
-    process.env.DATABASE_URL = "postgres://test";
   });
 
   test("the number and mobile are tidied before the lookup", async () => {

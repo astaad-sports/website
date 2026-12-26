@@ -8,6 +8,7 @@ import {
   getMagicCheckoutByRazorpayOrder,
   keepCouponCart,
 } from "@/db/magic-checkouts";
+import { hasDatabase } from "@/db";
 import { markOrderPaid } from "@/db/orders";
 import type { MagicCheckout, Order } from "@/db/schema";
 import { priceCart, type PricedCart } from "@/lib/cart";
@@ -49,7 +50,7 @@ export async function readMagicRequest(request: Request): Promise<Record<string,
  */
 export async function applyMagicPromotion(request: Record<string, unknown>): Promise<PromotionResponse> {
   const id = z.uuid().safeParse(request.order_id);
-  if (!id.success || typeof request.code !== "string" || !process.env.DATABASE_URL) {
+  if (!id.success || typeof request.code !== "string" || !hasDatabase()) {
     return promotionFailure("This code isn't valid.");
   }
   const checkout = await getMagicCheckout(id.data);

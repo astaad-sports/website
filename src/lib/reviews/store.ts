@@ -2,6 +2,7 @@ import "server-only";
 
 import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
 
+import { hasDatabase } from "@/db";
 import { listVerifiedReviewIds } from "@/db/review-customers";
 import { isMissingReviewsTable, listPublishedReviews, type ReviewWithProduct } from "@/db/reviews";
 import { CUSTOMER_PHOTOS } from "@/lib/customer-photos";
@@ -62,7 +63,7 @@ function photoReviews(): PublicReview[] {
  * reviews migration hasn't run, so the home page never breaks on it.
  */
 async function loadPublished(): Promise<PublicReview[]> {
-  if (!process.env.DATABASE_URL) return photoReviews();
+  if (!hasDatabase()) return photoReviews();
   try {
     const [published, verified] = await Promise.all([listPublishedReviews(), listVerifiedReviewIds()]);
     return published.map((review) => toPublicReview(review, verified.has(review.id)));

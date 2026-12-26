@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { unstable_cache } from "next/cache";
 import { z } from "zod";
 
+import { hasDatabase } from "@/db";
 import { readInstagramToken, writeInstagramToken } from "@/db/instagram";
 
 import { MEDIA_FIELDS, toInstagramPosts, type InstagramPost } from "./model";
@@ -79,7 +80,7 @@ const refreshed = z.object({ access_token: z.string().min(1), expires_in: z.numb
  * token's 60 days. Without a database the env token is used as it is.
  */
 async function accessToken(seed: string): Promise<string> {
-  if (!process.env.DATABASE_URL) return seed;
+  if (!hasDatabase()) return seed;
   const seedHash = sha256(seed);
   let token = seed;
   try {

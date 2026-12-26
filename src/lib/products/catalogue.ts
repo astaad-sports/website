@@ -2,6 +2,7 @@ import "server-only";
 
 import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
 
+import { hasDatabase } from "@/db";
 import { listAnnouncedOffers, listAutomaticOffers } from "@/db/offers";
 import { listProductsForCatalogue } from "@/db/products";
 import type { Offer } from "@/db/schema";
@@ -51,7 +52,7 @@ const fromCached = (offer: CachedOffer) => ({ ...offer, startsAt: new Date(offer
  * catalogue while no database is configured (local development).
  */
 async function loadInputs(): Promise<CatalogueInputs> {
-  if (!process.env.DATABASE_URL) return { rows: seedProductRows(), offers: [], announced: [], deliveryFeePaise: 0 };
+  if (!hasDatabase()) return { rows: seedProductRows(), offers: [], announced: [], deliveryFeePaise: 0 };
   const now = new Date();
   const [rows, offers, announced, settings] = await Promise.all([
     listProductsForCatalogue(),

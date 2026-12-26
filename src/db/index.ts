@@ -12,7 +12,7 @@ export type Database = NodePgDatabase<typeof schema>;
 function createDb(config: PoolConfig): Database {
   if (!config.connectionString) {
     throw new Error(
-      "DATABASE_URL is not set. Copy .env.example to .env.local and add your Neon connection string."
+      "No database is set. Locally, copy .env.example to .env.local and add your Neon connection string; on Cloudflare, add the HYPERDRIVE binding."
     );
   }
   return drizzle({ client: new Pool(config), schema });
@@ -28,6 +28,15 @@ const MAX_PER_REQUEST = 5;
 // Everywhere else, one pool per server. The global survives dev hot reloads,
 // which would otherwise open a new pool on every edit.
 const globalForDb = globalThis as typeof globalThis & { astaadDb?: Database };
+
+/**
+ * Whether there is a database to read. Without one, local development and
+ * builds show the built-in sample products. A Worker never does: there, a
+ * missing database is an error, not a shop full of samples.
+ */
+export function hasDatabase(): boolean {
+  return cloudflare() !== null || Boolean(process.env.DATABASE_URL);
+}
 
 /** The Drizzle client. Created on first use so builds and static pages never need DATABASE_URL. */
 export function getDb(): Database {
