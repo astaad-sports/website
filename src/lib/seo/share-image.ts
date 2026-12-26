@@ -1,44 +1,53 @@
 import "server-only";
 
-import sharp from "sharp";
+import type { ImagesBinding, ReadableStream as WorkerStream } from "@cloudflare/workers-types";
 
 import { SHARE_IMAGE_SIZE } from "./metadata";
+import { decodePng, drawOnPlate, encodePng, fitScale, isCutOut, visibleBox } from "./pixels";
 
-/** The store's light plate (`--surface-sunken`), behind the cut-out. */
-const PLATE = "#f5f5f5";
+/** The store's light plate (`--surface-sunken`, #f5f5f5), behind the cut-out. */
+const PLATE = 0xf5;
 /** Clear space around the product, in pixels. */
 const MARGIN = 48;
 /** A cut-out this many times taller than wide is a bat standing upright. */
 const UPRIGHT = 2.5;
 /** How far an upright bat is turned, in degrees, to lie across the wide frame. */
 const SLANT = 62;
+/** The long edge a photo is read at: about the size it is drawn. */
+const READ_AT = 1200;
 
-const CLEAR = { r: 0, g: 0, b: 0, alpha: 0 };
+const stream = (bytes: Uint8Array<ArrayBuffer>) => new Blob([bytes]).stream() as unknown as WorkerStream<Uint8Array>;
+const bytesOf = async (result: { response(): { arrayBuffer(): Promise<ArrayBuffer> } }) =>
+  new Uint8Array(await result.response().arrayBuffer());
 
 /**
  * A product photo as the 1200x630 JPEG a shared link shows. Product photos
- * are transparent WebP cut-outs, which previews draw on black or not at all
- * (Next's own image renderer cannot read WebP either): the cut-out is
- * trimmed, laid on the plate and, for a bat standing upright, turned to fill
- * the frame. A photo with a background of its own fills the frame as it is.
+ * are transparent WebP cut-outs, which previews draw on black or not at all:
+ * the cut-out is trimmed, laid on the plate and, for a bat standing upright,
+ * turned to fill the frame. A photo with a background of its own fills the
+ * frame as it is.
  */
-export async function shareImage(photo: Buffer): Promise<Buffer> {
+export async function shareImage(
+  photo: Uint8Array<ArrayBuffer>,
+  images: ImagesBinding
+): Promise<Uint8Array<ArrayBuffer>> {
   const { width, height } = SHARE_IMAGE_SIZE;
-  const { hasAlpha } = await sharp(photo).metadata();
-  if (!hasAlpha) {
-    return sharp(photo).resize({ width, height, fit: "cover" }).jpeg({ quality: 86, mozjpeg: true }).toBuffer();
+  const jpeg = { format: "image/jpeg", quality: 86 } as const;
+  const cut = decodePng(
+    await bytesOf(
+      await images
+        .input(stream(photo))
+        .transform({ width: READ_AT, height: READ_AT, fit: "scale-down" })
+        .output({ format: "image/png" })
+    )
+  );
+  const box = isCutOut(cut) ? visibleBox(cut) : null;
+  if (!box) {
+    return bytesOf(await images.input(stream(photo)).transform({ width, height, fit: "cover" }).output(jpeg));
   }
 
-  let cut = await sharp(photo).trim().png().toBuffer({ resolveWithObject: true });
-  if (cut.info.height > cut.info.width * UPRIGHT) {
-    cut = await sharp(cut.data).rotate(SLANT, { background: CLEAR }).png().toBuffer({ resolveWithObject: true });
-  }
-  const fitted = await sharp(cut.data)
-    .resize({ width: width - MARGIN * 2, height: height - MARGIN * 2, fit: "inside" })
-    .png()
-    .toBuffer();
-  return sharp({ create: { width, height, channels: 3, background: PLATE } })
-    .composite([{ input: fitted, gravity: "centre" }])
-    .jpeg({ quality: 86, mozjpeg: true })
-    .toBuffer();
+  const degrees = box.height > box.width * UPRIGHT ? SLANT : 0;
+  const scale = fitScale(box, degrees, width - MARGIN * 2, height - MARGIN * 2);
+  const picture = drawOnPlate(cut, box, { width, height, plate: PLATE, scale, degrees });
+  return bytesOf(await images.input(stream(encodePng(picture))).output(jpeg));
 }

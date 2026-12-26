@@ -1,0 +1,47 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "astaad-sports",
+  // The store's own Cloudflare account. `bun run deploy` refuses to run until
+  // this and the Hyperdrive id below are filled in (scripts/check-cloudflare.ts),
+  // so a deploy can't land in whichever account this computer is signed in to.
+  "account_id": "",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // Next to the database (Neon, Singapore): a page makes several queries.
+  "placement": { "region": "aws:ap-southeast-1" },
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "astaad-sports" }],
+  "r2_buckets": [
+    // Photos and videos, public at https://media.astaadsports.com (src/lib/media.ts).
+    { "binding": "MEDIA", "bucket_name": "astaad-media" },
+    // Next's data cache. Private.
+    { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "astaad-next-cache" }
+  ],
+  "hyperdrive": [
+    // Made with --caching-disabled: stock, sessions and prices must be fresh.
+    // localConnectionString is only for `bun run preview` on this computer.
+    { "binding": "HYPERDRIVE", "id": "", "localConnectionString": "postgres://postgres@localhost:54329/astaad" }
+  ],
+  "images": { "binding": "IMAGES" },
+  "durable_objects": {
+    "bindings": [
+      { "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" },
+      { "name": "NEXT_TAG_CACHE_DO_SHARDED", "class_name": "DOShardedTagCache" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DOQueueHandler", "DOShardedTagCache"] }],
+  // UTC. 9 am and 10 am in India; which jobs run at each is in worker/routing.ts.
+  "triggers": { "crons": ["30 3 * * *", "30 4 * * *"] },
+  "vars": {
+    "SITE_URL": "https://astaadsports.com",
+    // "preview" keeps analytics, search engines and the daily jobs off (bun run deploy:preview).
+    "DEPLOY_ENV": "production"
+  },
+  "observability": { "enabled": true }
+  // Added when the domain moves over, not before: a deploy with this takes the domain.
+  // "routes": [
+  //   { "pattern": "astaadsports.com", "custom_domain": true },
+  //   { "pattern": "www.astaadsports.com", "custom_domain": true }
+  // ]
+}

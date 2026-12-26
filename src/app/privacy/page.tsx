@@ -195,7 +195,8 @@ export default async function PrivacyPage() {
               loads, under Google’s privacy policy. Nothing about you is sent with it.
             </li>
             <li>
-              <strong>Neon</strong> hosts our database, and <strong>Vercel</strong> hosts the website.
+              <strong>Neon</strong> hosts our database, and <strong>Cloudflare</strong> hosts the website
+              and its photos and videos.
             </li>
             <li>
               <strong>Government authorities,</strong> such as tax or law enforcement authorities, when the law

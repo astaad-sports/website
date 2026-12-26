@@ -3,18 +3,18 @@
 import { startTransition, useEffect, useOptimistic, useRef, useState } from "react";
 import Image from "next/image";
 import { Dialog } from "@base-ui/react/dialog";
-import { upload as uploadToBlob } from "@vercel/blob/client";
 import { ArrowDown, ArrowUp, CircleAlert, Ellipsis, LoaderCircle, Play, Trash2, Video } from "lucide-react";
 
 import { addVideo, deleteVideo, moveVideo, type ProductActionState } from "@/lib/products/admin-actions";
 import { takeVideoPoster } from "@/lib/products/video-poster";
 import {
-  BLOB_VIDEO_FOLDER,
   MAX_VIDEO_MB,
-  STORED_VIDEO_TYPES,
   storedVideoType,
   VIDEO_ACCEPT,
+  videoParts,
   videoProblem,
+  type VideoPart,
+  type VideoUpload,
 } from "@/lib/products/videos";
 import { cn } from "@/lib/utils";
 
@@ -30,7 +30,7 @@ export interface EditorVideo {
 }
 
 /** Where this deployment keeps uploads (see storage() in src/lib/products/storage.ts). */
-export type VideoStorage = "blob" | "local" | null;
+export type VideoStorage = "r2" | "local" | null;
 
 type VideoAction = (previous: ProductActionState, form: FormData) => Promise<ProductActionState>;
 type VideoChange = { type: "move"; id: string; move: "up" | "down" } | { type: "delete"; id: string };
@@ -38,8 +38,9 @@ type Control = "open" | "up" | "down";
 
 const UPLOAD_ROUTE = "/api/admin/product-videos";
 const SOMETHING_WRONG = "Something went wrong. Try again.";
-/** Above this, the Blob upload goes in parts, sent side by side and retried one by one. */
-const MULTIPART_FROM = 8 * 1024 * 1024;
+/** How many parts of a video are sent side by side, and how often each is tried. */
+const PARTS_AT_ONCE = 3;
+const TRIES = 3;
 
 function applyChange(videos: EditorVideo[], change: VideoChange): EditorVideo[] {
   const from = videos.findIndex((video) => video.id === change.id);
@@ -67,45 +68,82 @@ async function call(action: VideoAction, form: FormData): Promise<ProductActionS
   }
 }
 
-/** Send the file to this machine's local store, reporting progress (local development). */
-function uploadLocally(file: File, onProgress: (percent: number) => void): Promise<{ url: string; pathname: string }> {
+/** PUT some bytes to the upload route, reporting how many have gone, and answer its JSON. */
+function send<Answer>(query: string, body: Blob, onSent: (bytes: number) => void): Promise<Answer> {
   return new Promise((resolve, reject) => {
     const request = new XMLHttpRequest();
-    request.open("PUT", UPLOAD_ROUTE);
+    request.open("PUT", `${UPLOAD_ROUTE}${query}`);
     request.responseType = "json";
-    request.upload.onprogress = (event) => {
-      if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100));
-    };
+    request.upload.onprogress = (event) => onSent(event.loaded);
     request.onload = () => {
-      const body = request.response as {
-        url?: string;
-        pathname?: string;
-        error?: string;
-      } | null;
-      if (request.status === 200 && body?.url && body.pathname) resolve({ url: body.url, pathname: body.pathname });
-      else reject(new Error(body?.error ?? SOMETHING_WRONG));
+      if (request.status === 200 && request.response) resolve(request.response as Answer);
+      else reject(new Error((request.response as { error?: string } | null)?.error ?? SOMETHING_WRONG));
     };
     request.onerror = () => reject(new Error("The upload stopped. Check the connection and try again."));
-    request.send(file);
+    request.send(body);
   });
 }
 
-/** Send the file straight to the Blob store, with a token from the upload route. */
+async function step<Answer>(body: object): Promise<Answer> {
+  const response = await fetch(UPLOAD_ROUTE, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const answer = await response.json().catch(() => null);
+  if (!response.ok || !answer) throw new Error(answer?.error ?? SOMETHING_WRONG);
+  return answer;
+}
+
+/** Send the file whole to this machine's local store (local development). */
+function uploadLocally(file: File, onProgress: (percent: number) => void) {
+  return send<{ url: string; pathname: string }>("", file, (bytes) =>
+    onProgress(Math.min(100, Math.round((bytes / file.size) * 100)))
+  );
+}
+
+/** Send the file to the store's bucket in parts, a few at a time, trying a part that fails again. */
 async function uploadToStore(
   file: File,
   productId: string,
   onProgress: (percent: number) => void
 ): Promise<{ url: string; pathname: string }> {
-  const type = storedVideoType(file) ?? "video/mp4";
-  const blob = await uploadToBlob(`${BLOB_VIDEO_FOLDER}/${crypto.randomUUID()}.${STORED_VIDEO_TYPES[type]}`, file, {
-    access: "public",
-    handleUploadUrl: UPLOAD_ROUTE,
-    clientPayload: productId,
-    contentType: type,
-    multipart: file.size > MULTIPART_FROM,
-    onUploadProgress: ({ percentage }) => onProgress(Math.round(percentage)),
-  });
-  return { url: blob.url, pathname: blob.pathname };
+  const started = await step<VideoUpload>({ step: "start", productId, type: storedVideoType(file) ?? "video/mp4" });
+  const waiting = videoParts(file.size);
+  const sent = new Map<number, number>();
+  const parts: VideoPart[] = [];
+  let stopped = false;
+
+  async function sendParts() {
+    for (let part = waiting.shift(); part && !stopped; part = waiting.shift()) {
+      const { partNumber, start, end } = part;
+      const query = `?${new URLSearchParams({ ...started, part: String(partNumber) })}`;
+      const report = (bytes: number) => {
+        sent.set(partNumber, bytes);
+        const total = [...sent.values()].reduce((sum, value) => sum + value, 0);
+        onProgress(Math.min(100, Math.round((total / file.size) * 100)));
+      };
+      for (let tried = 1; ; tried += 1) {
+        try {
+          parts.push(await send<VideoPart>(query, file.slice(start, end), report));
+          break;
+        } catch (error) {
+          if (tried === TRIES || stopped) throw error;
+          await new Promise((resolve) => setTimeout(resolve, tried * 1000));
+        }
+      }
+    }
+  }
+
+  try {
+    await Promise.all(Array.from({ length: PARTS_AT_ONCE }, sendParts));
+    parts.sort((a, b) => a.partNumber - b.partNumber);
+    return await step({ step: "finish", ...started, parts });
+  } catch (error) {
+    stopped = true;
+    step({ step: "cancel", ...started }).catch(() => {});
+    throw error;
+  }
 }
 
 const controlId = (videoId: string, control: Control) => `video-${videoId}-${control}`;
@@ -148,7 +186,7 @@ const ROW_ICON_BUTTON =
 
 /**
  * The product's videos, which the product page shows after its photos. Each
- * uploads as it is, straight from the browser to the Blob store, with a
+ * uploads as it is, in parts, to the store's bucket, with a
  * still taken from it first for the store to show until it plays. Tap a
  * video to watch it or delete it; the arrows reorder. Changes show at once.
  * Success messages go to the editor's single toast through `onSaved`.
@@ -213,7 +251,7 @@ export function ProductVideos({
   async function upload(files: File[]) {
     if (working || files.length === 0) return;
     if (!storage) {
-      setErrors(["Video storage is not set up. Connect a Vercel Blob store to the project, then try again."]);
+      setErrors(["Video storage is not set up. Add the MEDIA bucket to the Worker, then try again."]);
       return;
     }
     setErrors([]);
@@ -232,7 +270,7 @@ export function ProductVideos({
       try {
         const progress = (percent: number) => setWorking(`${label} ${percent}%`);
         const stored =
-          storage === "blob" ? await uploadToStore(file, productId, progress) : await uploadLocally(file, progress);
+          storage === "r2" ? await uploadToStore(file, productId, progress) : await uploadLocally(file, progress);
         setWorking(files.length === 1 ? "Saving video…" : `Saving ${index + 1} of ${files.length}…`);
         const result = await call(addVideo, formOf({ productId, ...stored, ...(poster ? { poster } : {}) }));
         if (result.error) problem(result.error);

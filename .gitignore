@@ -34,6 +34,12 @@ yarn-error.log*
 .env*
 !.env.example
 
+# cloudflare
+/.open-next/
+/backups/
+/.wrangler/
+.dev.vars*
+
 # vercel
 .vercel
 
@@ -41,5 +47,5 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# product photos uploaded without Vercel Blob (local development)
+# product photos uploaded without the R2 bucket (local development)
 /.uploads/

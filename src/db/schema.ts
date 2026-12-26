@@ -427,7 +427,7 @@ export type NewProduct = typeof products.$inferInsert;
 
 /**
  * A product photo. The lowest position is the primary image. `pathname` is set
- * for uploads (Vercel Blob, or .uploads/ on a machine without Blob) so they
+ * for uploads (the R2 bucket, or .uploads/ in local development) so they
  * can be deleted; the photos that ship with the site have none.
  */
 export const productImages = pgTable(

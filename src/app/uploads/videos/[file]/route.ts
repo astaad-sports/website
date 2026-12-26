@@ -1,7 +1,7 @@
 import { readLocalVideo } from "@/lib/products/storage";
 
 /**
- * Product videos uploaded on a machine without Vercel Blob (see
+ * Product videos uploaded in local development (see
  * src/lib/products/storage.ts). Answers byte ranges, which Safari needs to
  * play a video at all. Each name is random and never reused, so the file can
  * be cached for good.

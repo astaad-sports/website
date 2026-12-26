@@ -29,7 +29,8 @@ const DAILY_LIMIT = 5;
  */
 async function senderHash(): Promise<string | null> {
   const list = await headers();
-  const ip = list.get("x-real-ip") ?? list.get("x-forwarded-for")?.split(",")[0]?.trim();
+  // Cloudflare sets the first; a visitor can't fake it.
+  const ip = list.get("cf-connecting-ip") ?? list.get("x-real-ip") ?? list.get("x-forwarded-for")?.split(",")[0]?.trim();
   return ip ? createHash("sha256").update(`astaad-review:${ip}`).digest("hex").slice(0, 32) : null;
 }
 

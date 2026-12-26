@@ -1,7 +1,7 @@
 import { readLocalImage } from "@/lib/products/storage";
 
 /**
- * Product photos uploaded on a machine without Vercel Blob (see
+ * Product photos uploaded in local development (see
  * src/lib/products/storage.ts). Each name is random and never reused, so
  * the file can be cached for good.
  */

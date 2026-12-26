@@ -19,8 +19,30 @@ export const MAX_VIDEO_MB = MAX_VIDEO_BYTES / 1024 / 1024;
 
 /** A stored video's name: random, never reused. */
 export const VIDEO_FILE_PATTERN = /^[0-9a-f-]{36}\.(mp4|webm)$/;
-/** Where videos go in the Blob store. */
-export const BLOB_VIDEO_FOLDER = "products/videos";
+/** Where videos go in the bucket. */
+export const VIDEO_FOLDER = "products/videos";
+
+/** How much of a video goes in one request. R2 wants every part but the last to be the same size, and 5 MB or more. */
+export const VIDEO_PART_BYTES = 8 * 1024 * 1024;
+export const MAX_VIDEO_PARTS = Math.ceil(MAX_VIDEO_BYTES / VIDEO_PART_BYTES);
+
+/** An upload in progress, and a part of one that has arrived. */
+export type VideoUpload = { pathname: string; uploadId: string };
+export type VideoPart = { partNumber: number; etag: string };
+
+/** The bytes of each part of a file, from `start` up to `end`. */
+export function videoParts(size: number): { partNumber: number; start: number; end: number }[] {
+  return Array.from({ length: Math.ceil(size / VIDEO_PART_BYTES) }, (_, index) => ({
+    partNumber: index + 1,
+    start: index * VIDEO_PART_BYTES,
+    end: Math.min((index + 1) * VIDEO_PART_BYTES, size),
+  }));
+}
+
+/** Whether a part may be stored: a real part number, neither empty nor over the size of one. */
+export function isVideoPart(partNumber: number, bytes: number): boolean {
+  return Number.isInteger(partNumber) && partNumber >= 1 && partNumber <= MAX_VIDEO_PARTS && bytes > 0 && bytes <= VIDEO_PART_BYTES;
+}
 
 /** The stored type for a chosen file, from its type or else its extension; null for anything else. */
 export function storedVideoType(file: { name: string; type: string }): StoredVideoType | null {
@@ -48,8 +70,8 @@ export function sniffVideo(bytes: Uint8Array): StoredVideoType | null {
   return null;
 }
 
-/** The Blob pathname a browser may upload a video to: a random name in the videos folder. */
+/** A path in the bucket a browser may upload a video to: a random name in the videos folder. */
 export function isVideoUploadPathname(pathname: string): boolean {
   const slash = pathname.lastIndexOf("/");
-  return pathname.slice(0, slash) === BLOB_VIDEO_FOLDER && VIDEO_FILE_PATTERN.test(pathname.slice(slash + 1));
+  return pathname.slice(0, slash) === VIDEO_FOLDER && VIDEO_FILE_PATTERN.test(pathname.slice(slash + 1));
 }

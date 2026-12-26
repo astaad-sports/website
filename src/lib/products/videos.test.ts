@@ -1,6 +1,16 @@
 import { describe, expect, test } from "bun:test";
 
-import { isVideoUploadPathname, MAX_VIDEO_BYTES, sniffVideo, storedVideoType, videoProblem } from "./videos";
+import {
+  isVideoPart,
+  isVideoUploadPathname,
+  MAX_VIDEO_BYTES,
+  MAX_VIDEO_PARTS,
+  sniffVideo,
+  storedVideoType,
+  VIDEO_PART_BYTES,
+  videoParts,
+  videoProblem,
+} from "./videos";
 
 const bytes = (...values: (number | string)[]) =>
   new Uint8Array(values.flatMap((value) => (typeof value === "string" ? [...value].map((c) => c.charCodeAt(0)) : [value])));
@@ -38,5 +48,26 @@ describe("checking an upload", () => {
     expect(isVideoUploadPathname("site/home/0b8f8d5e-4a1c-4f6e-9d2a-3c5b7e9f1a2b.mp4")).toBe(false);
     expect(isVideoUploadPathname("products/videos/../site/x.mp4")).toBe(false);
     expect(isVideoUploadPathname("products/videos/clip.html")).toBe(false);
+  });
+});
+
+describe("sending a video in parts", () => {
+  test("the parts cover the file once, all but the last the same size", () => {
+    const size = VIDEO_PART_BYTES * 2 + 5;
+    expect(videoParts(size)).toEqual([
+      { partNumber: 1, start: 0, end: VIDEO_PART_BYTES },
+      { partNumber: 2, start: VIDEO_PART_BYTES, end: VIDEO_PART_BYTES * 2 },
+      { partNumber: 3, start: VIDEO_PART_BYTES * 2, end: size },
+    ]);
+    expect(videoParts(VIDEO_PART_BYTES)).toHaveLength(1);
+    expect(videoParts(MAX_VIDEO_BYTES)).toHaveLength(MAX_VIDEO_PARTS);
+  });
+
+  test("a part out of range, empty or too large is refused", () => {
+    expect(isVideoPart(1, 10)).toBe(true);
+    expect(isVideoPart(MAX_VIDEO_PARTS, VIDEO_PART_BYTES)).toBe(true);
+    for (const number of [0, -1, 1.5, NaN, MAX_VIDEO_PARTS + 1]) expect(isVideoPart(number, 10)).toBe(false);
+    expect(isVideoPart(1, 0)).toBe(false);
+    expect(isVideoPart(1, VIDEO_PART_BYTES + 1)).toBe(false);
   });
 });

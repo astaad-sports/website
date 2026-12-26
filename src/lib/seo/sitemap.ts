@@ -52,10 +52,10 @@ export function sitemapEntries(catalogue: StoreCatalogue, base: string): Metadat
 
 /**
  * Everything may be crawled: private pages say noindex themselves, which a
- * crawler can only read if it is allowed in. A Vercel preview deploy is
+ * crawler can only read if it is allowed in. A preview deploy is
  * closed altogether, so a branch's copy of the store is never indexed.
  */
 export function robotsRules(env: Record<string, string | undefined>, base: string): MetadataRoute.Robots {
-  if (env.VERCEL_ENV && env.VERCEL_ENV !== "production") return { rules: { userAgent: "*", disallow: "/" } };
+  if (env.DEPLOY_ENV && env.DEPLOY_ENV !== "production") return { rules: { userAgent: "*", disallow: "/" } };
   return { rules: { userAgent: "*", allow: "/" }, sitemap: `${base}/sitemap.xml` };
 }

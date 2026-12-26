@@ -9,9 +9,9 @@ function sameSecret(expected: string, received: string): boolean {
 }
 
 /**
- * Whether a call to a cron route came from Vercel Cron, which sends
+ * Whether a call to a cron route came from the Worker's daily run, which sends
  * CRON_SECRET as a bearer token: null when it did, else the response that
- * turns it away. Without CRON_SECRET in the site's environment variables
+ * turns it away. Without CRON_SECRET among the Worker's secrets
  * nothing runs.
  */
 export function refuseUnlessCron(request: Request): Response | null {

@@ -122,7 +122,7 @@ export async function removeProduct(_previous: ProductActionState, form: FormDat
   const result = await deleteProduct(id.data);
   if (!result) return failed("This product no longer exists.");
   productsChanged();
-  // The files go after the response, so a slow or failing Blob store never holds up the admin.
+  // The files go after the response, so a slow or failing file store never holds up the admin.
   after(() =>
     Promise.allSettled(
       result.unusedFiles.map((file) => (file.kind === "video" ? removeStoredVideo(file) : removeStoredImage(file)))

@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 
 import { estimatedDeliveryDate, MERCHANT_ID, reviewOptIn } from "./customer-reviews";
 
-const LIVE = { NODE_ENV: "production", VERCEL_ENV: "production" };
+const LIVE = { NODE_ENV: "production", DEPLOY_ENV: "production" };
 
 const order = {
   number: 10023,
@@ -38,5 +38,5 @@ test("test orders, orders without an email and unpaid orders are not asked", () 
 
 test("development and preview deploys do not ask", () => {
   expect(reviewOptIn(order, { NODE_ENV: "development" })).toBeNull();
-  expect(reviewOptIn(order, { NODE_ENV: "production", VERCEL_ENV: "preview" })).toBeNull();
+  expect(reviewOptIn(order, { NODE_ENV: "production", DEPLOY_ENV: "preview" })).toBeNull();
 });

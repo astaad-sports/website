@@ -1,5 +1,5 @@
 // The store's own photos: the home page, category tiles, customer photos and
-// the bat builder's shapes. They live in Vercel Blob under site/; the list in
+// the bat builder's shapes. They live in the media bucket under site/; the list in
 // site-images.json was written when they were uploaded. Each file name carries
 // a hash of its contents, so a replaced photo gets a new URL and no cache
 // serves the old one. Product photos are not here: they belong to their

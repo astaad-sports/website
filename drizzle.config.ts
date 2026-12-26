@@ -5,7 +5,7 @@ import { defineConfig } from "drizzle-kit";
 loadEnvConfig(process.cwd());
 
 // Migrations use the direct connection: Neon's pooler (PgBouncer) does not
-// suit schema changes. Neon's Vercel integration sets both variables.
+// suit schema changes. Set both variables (see .env.example).
 const url = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL;
 
 export default defineConfig({

@@ -40,7 +40,7 @@ const orderDate = new Intl.DateTimeFormat("en-IN", {
 });
 
 /**
- * "24 Sept 2026" in Indian time, so the server (UTC on Vercel), an email and
+ * "24 Sept 2026" in Indian time, so the server (UTC on Cloudflare), an email and
  * every browser show the same day.
  */
 export function formatOrderDate(date: Date): string {

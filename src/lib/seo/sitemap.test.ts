@@ -63,7 +63,7 @@ describe("the sitemap", () => {
 
 describe("robots.txt", () => {
   test("production lets everything be crawled and names the sitemap", () => {
-    expect(robotsRules({ VERCEL_ENV: "production" }, BASE)).toEqual({
+    expect(robotsRules({ DEPLOY_ENV: "production" }, BASE)).toEqual({
       rules: { userAgent: "*", allow: "/" },
       sitemap: "https://astaadsports.com/sitemap.xml",
     });
@@ -71,6 +71,6 @@ describe("robots.txt", () => {
   });
 
   test("a preview deploy is closed to crawlers", () => {
-    expect(robotsRules({ VERCEL_ENV: "preview" }, BASE)).toEqual({ rules: { userAgent: "*", disallow: "/" } });
+    expect(robotsRules({ DEPLOY_ENV: "preview" }, BASE)).toEqual({ rules: { userAgent: "*", disallow: "/" } });
   });
 });

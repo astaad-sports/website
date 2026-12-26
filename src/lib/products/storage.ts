@@ -4,9 +4,11 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-import { del, head, put } from "@vercel/blob";
+import type { R2Bucket } from "@cloudflare/workers-types";
 
+import { cloudflare } from "@/lib/cloudflare";
 import { imageSize } from "@/lib/image-size";
+import { mediaKey, mediaUrl } from "@/lib/media";
 
 import { PRODUCT_LIMITS } from "./editor";
 import {
@@ -15,20 +17,23 @@ import {
   sniffVideo,
   STORED_VIDEO_TYPES,
   VIDEO_FILE_PATTERN,
+  VIDEO_FOLDER,
   type StoredVideoType,
+  type VideoPart,
+  type VideoUpload,
 } from "./videos";
 
 // Uploaded photos: product photos, and review photos from customers and the
-// admin. With BLOB_READ_WRITE_TOKEN set they go to Vercel Blob; on a machine
-// without it (local development) they are kept in .uploads/ and served by
-// src/app/uploads/<folder>/[file]/route.ts. On Vercel without a token,
+// admin. On Cloudflare they go to the R2 bucket MEDIA (see src/lib/media.ts);
+// in local development they are kept in .uploads/ and served by
+// src/app/uploads/<folder>/[file]/route.ts. In a Worker without the bucket,
 // uploading is refused with a message saying what to set up.
 
 /** The formats accepted, with the extension each is stored under. */
 const IMAGE_TYPES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } as const;
 type ImageType = keyof typeof IMAGE_TYPES;
 
-/** Where a photo is kept: a folder in the Blob store (and in .uploads/). */
+/** Where a photo is kept: a folder in the bucket (and in .uploads/). */
 export type ImageFolder = "products" | "reviews";
 
 /** The browser shrinks photos before upload, so a real one is well under this. */
@@ -45,12 +50,16 @@ export type StoreImageResult =
   | { ok: true; image: StoredImage }
   | { ok: false; error: string };
 
-/** Where uploads go here: the Blob store, the local folder, or nowhere (Vercel without a token). */
-export function storage(): "blob" | "local" | null {
-  if (process.env.BLOB_READ_WRITE_TOKEN) return "blob";
-  // Vercel's file system is read-only, so there is nowhere local to keep them.
-  if (process.env.VERCEL) return null;
-  return "local";
+/** What every stored file is sent with. Names are random and never reused, so a browser can keep it. */
+const CACHE_CONTROL = "public, max-age=31536000, immutable";
+
+/** The bucket, when running on Cloudflare with one. */
+const bucket = (): R2Bucket | null => cloudflare()?.env.MEDIA ?? null;
+
+/** Where uploads go here: the bucket, the local folder, or nowhere (a Worker without a bucket keeps no files). */
+export function storage(): "r2" | "local" | null {
+  if (!cloudflare()) return "local";
+  return bucket() ? "r2" : null;
 }
 
 /** The type the file's first bytes say it is, whatever its name claims. */
@@ -75,21 +84,17 @@ export async function storeImage(file: unknown, folder: ImageFolder = "products"
 
   const where = storage();
   if (!where) {
-    return { ok: false, error: "Photo storage is not set up. Connect a Vercel Blob store to the project, then try again." };
+    return { ok: false, error: "Photo storage is not set up. Add the MEDIA bucket to the Worker, then try again." };
   }
 
   const name = `${randomUUID()}.${IMAGE_TYPES[type]}`;
   const dimensions = { width: size?.width ?? null, height: size?.height ?? null };
   try {
-    if (where === "blob") {
-      const blob = await put(`${folder}/${name}`, Buffer.from(bytes), {
-        access: "public",
-        contentType: type,
-        // The name is already random; keep the URL stable for a year of caching.
-        addRandomSuffix: false,
-        cacheControlMaxAge: 60 * 60 * 24 * 365,
-      });
-      return { ok: true, image: { url: blob.url, pathname: blob.pathname, ...dimensions } };
+    const media = bucket();
+    if (media) {
+      const key = `${folder}/${name}`;
+      await media.put(key, bytes, { httpMetadata: { contentType: type, cacheControl: CACHE_CONTROL } });
+      return { ok: true, image: { url: mediaUrl(key), pathname: key, ...dimensions } };
     }
     await mkdir(localDir(folder), { recursive: true });
     await writeFile(path.join(localDir(folder), name), bytes);
@@ -98,6 +103,12 @@ export async function storeImage(file: unknown, folder: ImageFolder = "products"
     console.error(`Storing a photo in ${folder} failed`, error);
     return { ok: false, error: "The photo could not be saved. Try again." };
   }
+}
+
+/** Delete a file of ours from the bucket. One still linked at the old store keeps its original there. */
+async function removeFromBucket(url: string): Promise<void> {
+  const key = mediaKey(url);
+  if (key) await bucket()?.delete(key);
 }
 
 /**
@@ -112,9 +123,7 @@ export async function removeStoredImage(image: { url: string; pathname: string |
     if (folder) {
       const name = image.url.slice(localUrlPrefix(folder).length);
       if (LOCAL_FILE_PATTERN.test(name)) await unlink(path.join(localDir(folder), name));
-    } else if (process.env.BLOB_READ_WRITE_TOKEN) {
-      await del(image.url);
-    }
+    } else await removeFromBucket(image.url);
   } catch (error) {
     console.error("Removing a photo file failed", error);
   }
@@ -136,9 +145,9 @@ export async function readLocalImage(
 }
 
 // ---------------------------------------------------------------------------
-// Videos. Too large to pass through a function (Vercel caps a request at
-// 4.5 MB), so with Blob the admin's browser uploads them straight to the
-// store (see src/app/api/admin/product-videos/route.ts) and the server only
+// Videos. Cloudflare caps a request at 100 MB and a Worker at 128 MB of
+// memory, so the admin's browser sends one in parts, each passed on to the
+// bucket (see src/app/api/admin/product-videos/route.ts), and the server
 // checks the result. Locally they go to .uploads/videos/ through that route.
 
 const LOCAL_VIDEO_DIR = path.join(process.cwd(), ".uploads", "videos");
@@ -150,7 +159,7 @@ export type StoredVideo = { url: string; pathname: string };
 export async function storeLocalVideo(
   body: ReadableStream<Uint8Array> | null
 ): Promise<{ ok: true; video: StoredVideo } | { ok: false; error: string }> {
-  if (storage() !== "local") return { ok: false, error: "Videos upload straight to the Blob store here." };
+  if (storage() !== "local") return { ok: false, error: "Videos are uploaded in parts here." };
   if (!body) return { ok: false, error: "Choose a video to upload." };
   const chunks: Uint8Array[] = [];
   let size = 0;
@@ -177,9 +186,47 @@ export async function storeLocalVideo(
   return { ok: true, video: { url: `${LOCAL_VIDEO_PREFIX}${name}`, pathname: `videos/${name}` } };
 }
 
+/** Start a video's upload in parts, under a new random name. */
+export async function startVideoUpload(type: StoredVideoType): Promise<{ pathname: string; uploadId: string } | null> {
+  const upload = await bucket()?.createMultipartUpload(
+    `${VIDEO_FOLDER}/${randomUUID()}.${STORED_VIDEO_TYPES[type]}`,
+    { httpMetadata: { contentType: type, cacheControl: CACHE_CONTROL } }
+  );
+  return upload ? { pathname: upload.key, uploadId: upload.uploadId } : null;
+}
+
+/** Store one part of a video. Sending a part again replaces it. */
+export async function storeVideoPart(
+  { pathname, uploadId }: VideoUpload,
+  partNumber: number,
+  bytes: ArrayBuffer
+): Promise<VideoPart | null> {
+  const part = await bucket()?.resumeMultipartUpload(pathname, uploadId).uploadPart(partNumber, bytes);
+  return part ? { partNumber: part.partNumber, etag: part.etag } : null;
+}
+
+/** Join a video's parts, and keep the result only if it really is a video of ours within the limit. */
+export async function finishVideoUpload({ pathname, uploadId }: VideoUpload, parts: VideoPart[]): Promise<StoredVideo | null> {
+  const media = bucket();
+  if (!media) return null;
+  const { size } = await media.resumeMultipartUpload(pathname, uploadId).complete(parts);
+  const start = await media.get(pathname, { range: { offset: 0, length: Math.min(16, size) } });
+  const type = start && sniffVideo(new Uint8Array(await start.arrayBuffer()));
+  if (size > MAX_VIDEO_BYTES || !type || !pathname.endsWith(`.${STORED_VIDEO_TYPES[type]}`)) {
+    await media.delete(pathname);
+    return null;
+  }
+  return { url: mediaUrl(pathname), pathname };
+}
+
+/** Drop the parts of an upload that failed. R2 also drops unfinished ones itself after a week. */
+export async function cancelVideoUpload({ pathname, uploadId }: VideoUpload): Promise<void> {
+  await bucket()?.resumeMultipartUpload(pathname, uploadId).abort();
+}
+
 /**
  * Whether `video` is an upload of ours that is really there: a random name in
- * the videos folder of this Blob store (or of .uploads/videos/ locally), of a
+ * the videos folder of the bucket (or of .uploads/videos/ locally), of a
  * video type and within the size limit.
  */
 export async function isStoredVideo(video: StoredVideo): Promise<boolean> {
@@ -189,19 +236,11 @@ export async function isStoredVideo(video: StoredVideo): Promise<boolean> {
     const ours = video.url.startsWith(LOCAL_VIDEO_PREFIX) && VIDEO_FILE_PATTERN.test(name) && video.pathname === `videos/${name}`;
     return ours && (await readLocalVideo(name)) !== null;
   }
-  if (where !== "blob" || !isVideoUploadPathname(video.pathname)) return false;
-  try {
-    // Only this store's token can read it, so a URL from elsewhere fails here.
-    const blob = await head(video.url);
-    return (
-      blob.pathname === video.pathname &&
-      blob.contentType in STORED_VIDEO_TYPES &&
-      blob.size > 0 &&
-      blob.size <= MAX_VIDEO_BYTES
-    );
-  } catch {
-    return false;
-  }
+  if (where !== "r2" || !isVideoUploadPathname(video.pathname) || video.url !== mediaUrl(video.pathname)) return false;
+  const file = await bucket()?.head(video.pathname);
+  return (
+    !!file && (file.httpMetadata?.contentType ?? "") in STORED_VIDEO_TYPES && file.size > 0 && file.size <= MAX_VIDEO_BYTES
+  );
 }
 
 /** Delete a video's file. A failure is logged, not raised: the video is already gone from its product. */
@@ -211,9 +250,7 @@ export async function removeStoredVideo(video: { url: string; pathname: string |
     if (video.url.startsWith(LOCAL_VIDEO_PREFIX)) {
       const name = video.url.slice(LOCAL_VIDEO_PREFIX.length);
       if (VIDEO_FILE_PATTERN.test(name)) await unlink(path.join(LOCAL_VIDEO_DIR, name));
-    } else if (process.env.BLOB_READ_WRITE_TOKEN) {
-      await del(video.url);
-    }
+    } else await removeFromBucket(video.url);
   } catch (error) {
     console.error("Removing a video file failed", error);
   }
