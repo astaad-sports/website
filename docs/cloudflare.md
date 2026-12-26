@@ -81,23 +81,20 @@ bun scripts/switch-media-links.ts --site-images --apply
 
 ## Go live
 
-1. Deploy to the temporary `workers.dev` address and look around. Analytics,
-   search engines and the daily jobs are off there. It uses the live database,
-   so an order placed there is a real one.
-
-   ```bash
-   bun run deploy:preview
-   ```
-
-   To sign in there, add the address under Firebase > Authentication >
-   Settings > Authorized domains.
-2. In Cloudflare's DNS, delete the two website records (`@` and `www`, both
-   ending in `vercel-dns-017.com`). Uncomment `routes` in `wrangler.jsonc`
-   and add a comma after the `observability` line, then:
+1. Deploy. The Worker takes the store's addresses as routes (`wrangler.jsonc`),
+   which does nothing while their DNS records are "DNS only":
 
    ```bash
    bun run deploy
    ```
+
+   It can now be tested at the real address, by sending one computer to
+   Cloudflare: `curl --resolve astaadsports.com:443:<an address of
+   media.astaadsports.com> https://astaadsports.com/`.
+2. In Cloudflare, open the domain, then DNS > Records, and turn the two website
+   records (`@` and `www`, both ending in `vercel-dns-017.com`) from DNS only to
+   Proxied. That is the switch; it reaches everyone within about five minutes.
+   Leave every other record as it is.
 3. Then point the database's photo links at the bucket. Not before: the site on
    Vercel refuses photos from the new address, while this one takes both. Without `--apply` it only
    says what would change. Nothing changes if any file is missing, and the old
@@ -119,8 +116,8 @@ Later changes: `bun run deploy`. A push to GitHub does not deploy by itself.
 Only while the Vercel site and its store are open. First run
 `switch-media-links.ts --reverse --apply`, since the site on Vercel refuses
 photos from the new address. It refuses if photos were added since the move,
-because the old store does not have them. Then remove `routes`, deploy, and
-put the two website records back.
+because the old store does not have them. Then turn the two website records
+back to DNS only, and put Vercel's own webhook secret back in Razorpay.
 
 ## Limits to know
 
