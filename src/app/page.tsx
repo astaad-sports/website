@@ -25,6 +25,7 @@ import { HOME_TRUST, TrustLine, TrustStrip } from "@/components/storefront/trust
 import { WatchReel } from "@/components/storefront/watch-reel";
 import { CUSTOMER_CLIP } from "@/lib/customer-photos";
 import { INSTAGRAM_URL } from "@/lib/instagram/model";
+import { newYearPhase } from "@/lib/new-year";
 import { getStoreCatalogue } from "@/lib/products/catalogue";
 import { batCounts, batsInSubcategory, builderBat, categoryStats, onSale } from "@/lib/products/model";
 import { summariseReviews } from "@/lib/reviews/model";
@@ -95,7 +96,7 @@ export default async function Home() {
             label="Shop Astaad"
             compact
             title="Ready for your"
-            highlight="bigger innings?"
+            highlight={newYearPhase() ? "2027 innings?" : "bigger innings?"}
             primary={{ label: "Shop Astaad", href: "/shop" }}
             secondary={{ label: "Build your bat", href: "/#build" }}
             backdrop={siteImage("home/bats-on-the-rock").src}

@@ -11,6 +11,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { PartyLights } from "@/components/new-year/party-lights";
 import { WishlistLink, WishlistMenuLink } from "@/components/wishlist/wishlist-link";
 import { STORE_CATEGORIES } from "@/lib/catalogue";
 import { cn } from "@/lib/utils";
@@ -51,9 +52,18 @@ function HeaderAction({
  * the search opens from an icon beside the cart. `sticky`
  * keeps the bar at the top of the screen on phones (below md) as the page scrolls.
  * While an offer is announced, the yellow offer bar sits above it (and
- * scrolls away), and "Offers" joins the links.
+ * scrolls away), and "Offers" joins the links. Around New Year a string of
+ * lights hangs from it; `lights={false}` keeps them off product photos and the checkout.
  */
-export function SiteHeader({ activeHref, sticky }: { activeHref?: string; sticky?: boolean }) {
+export function SiteHeader({
+  activeHref,
+  sticky,
+  lights = true,
+}: {
+  activeHref?: string;
+  sticky?: boolean;
+  lights?: boolean;
+}) {
   const links = STORE_CATEGORIES.map((category) => ({
     label: category.name,
     href: category.href,
@@ -164,6 +174,7 @@ export function SiteHeader({ activeHref, sticky }: { activeHref?: string; sticky
           </div>
         </div>
       </header>
+      {lights && <PartyLights />}
     </>
   );
 }

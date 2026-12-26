@@ -95,7 +95,7 @@ export default async function GearPage({ params, searchParams }: PageProps<"/sho
           size,
         })}
       />
-      <SiteHeader sticky activeHref={category.href} />
+      <SiteHeader sticky activeHref={category.href} lights={false} />
       <main className="flex-1">
         <GearHero
           product={product}

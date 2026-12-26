@@ -41,7 +41,7 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/checkou
 
   return (
     <>
-      <SiteHeader />
+      <SiteHeader lights={false} />
       <main className="flex-1 bg-surface-sunken">
         <div className="site-shell flex flex-col gap-8 py-12 md:py-16">
           <div className="flex flex-col gap-3">

@@ -98,7 +98,7 @@ export default async function BatPage({ params, searchParams }: PageProps<"/bats
           size,
         })}
       />
-      <SiteHeader sticky activeHref={getCategory("bats")?.href} />
+      <SiteHeader sticky activeHref={getCategory("bats")?.href} lights={false} />
       <main className="flex-1">
         <ProductHero bat={bat} delivery={delivery} reviews={reviews} size={size} chatPhone={settings.supportPhone} />
         <ProductBuilder key={`${bat.slug}:${size ?? ""}`} bat={bat} deliveryFeePaise={delivery.feePaise} size={size} />
