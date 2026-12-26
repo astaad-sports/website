@@ -35,6 +35,8 @@
   "triggers": { "crons": ["30 3 * * *", "30 4 * * *"] },
   "vars": {
     "SITE_URL": "https://astaadsports.com",
+    // Who order emails come from. The domain is verified in Resend.
+    "EMAIL_FROM": "Astaad Sports <no-reply@astaadsports.com>",
     // "preview" keeps analytics, search engines and the daily jobs off (bun run deploy:preview).
     "DEPLOY_ENV": "production"
   },

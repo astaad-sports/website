@@ -13,8 +13,9 @@ account: the one that holds the domain `astaadsports.com`.
    Export, and import [`cloudflare-dns.txt`](cloudflare-dns.txt) with "Proxy
    imported DNS records" off. It holds the order-email records (Resend), the
    Google verification, and two records that point the site at Vercel.
-2. **Plan.** Workers & Pages > Plans: start Workers Paid. Open R2 once and
-   turn it on.
+2. **Plan.** Open Workers & Pages once, which creates the account's
+   `workers.dev` address (a deploy hangs without it), then Plans: start
+   Workers Paid. Open R2 once and turn it on.
 3. **Sign in on this computer**, and check it names the store's account:
 
    ```bash
@@ -46,24 +47,17 @@ account: the one that holds the domain `astaadsports.com`.
    ```
 
    Put the id it prints in `HYPERDRIVE` in `wrangler.jsonc`.
-6. **Secrets.** Make a file `.dev.vars.live` (git ignores it) with one
-   `NAME="value"` a line, using the values in Vercel > Settings > Environment
-   Variables > Production, not the test ones in `.env.local`:
-
-   - `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID`
-   - `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`,
-     `RAZORPAY_TEST_KEY_ID`, `RAZORPAY_TEST_KEY_SECRET`
-   - `ADMIN_EMAILS`, `TEST_ACCOUNT_EMAILS`
-   - `RESEND_API_KEY`, `EMAIL_FROM`, `CRON_SECRET`
-   - if set: `INSTAGRAM_ACCESS_TOKEN`, `GOOGLE_SITE_VERIFICATION`,
-     `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `ADMIN_WHATSAPP_NUMBERS`
-
-   Not `DATABASE_URL`: the site uses Hyperdrive. After the first deploy
-   (below), send them and delete the file:
+6. **Secrets.** `.env.local` holds most of them. Add what it lacks from
+   Vercel > Settings > Environment Variables > Production, such as
+   `RAZORPAY_WEBHOOK_SECRET`. After the first deploy (below), send them; it
+   prints names only and says which are missing:
 
    ```bash
-   bunx wrangler secret bulk .dev.vars.live
+   bun --env-file=.env.local scripts/send-secrets.ts --apply
    ```
+
+   Not `DATABASE_URL`: the site uses Hyperdrive. `SITE_URL` and `EMAIL_FROM`
+   are not secret and are in `wrangler.jsonc`.
 7. **Public values.** `NEXT_PUBLIC_…` values are built into the pages on this
    computer, so `.env.local` must have the live ones: the Firebase web config
    and, if WhatsApp is on, `NEXT_PUBLIC_META_APP_ID`,
