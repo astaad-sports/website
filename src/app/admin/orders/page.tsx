@@ -1,52 +1,55 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Search, ShoppingBag } from "lucide-react";
 
+import { LinkPending } from "@/components/admin/link-pending";
 import { OrderRow, OrdersTable } from "@/components/admin/order-rows";
+import { Pagination } from "@/components/admin/pagination";
 import { BUTTON_SECONDARY, CHIP, CHIP_OFF, CHIP_ON, PAGE, SEARCH_FIELD } from "@/components/admin/styles";
 import { countOrdersByStatus, listOrdersForAdmin } from "@/db/orders";
 import { requireAdmin } from "@/lib/auth/session";
-import { normaliseSearch, ORDER_FILTERS, parseOrderFilter, type OrderFilter } from "@/lib/orders/fulfilment";
+import { countInFilter, ORDER_FILTERS, type OrderFilter } from "@/lib/orders/fulfilment";
+import { ordersHref, parseOrdersView } from "@/lib/orders/list-view";
+import { orderPhotos } from "@/lib/orders/photos";
+import { pageInfo } from "@/lib/pagination";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Orders" };
 
-function listHref(filter: OrderFilter, query: string | null): string {
-  const params = new URLSearchParams();
-  if (filter !== "all") params.set("status", filter);
-  if (query) params.set("q", query);
-  const search = params.toString();
-  return search ? `/admin/orders?${search}` : "/admin/orders";
-}
+const PAGE_SIZE = 25;
 
-/** Every paid order: search, filter by where it is, and open one to update it. */
+/** Every paid order, a page at a time: search, filter by where it is, and open one to update it. */
 export default async function AdminOrdersPage({ searchParams }: PageProps<"/admin/orders">) {
-  const params = await searchParams;
-  const filter = parseOrderFilter(params.status);
-  const query = normaliseSearch(params.q);
-  await requireAdmin(listHref(filter, query));
+  const view = parseOrdersView(await searchParams);
+  const { filter, query } = view;
+  await requireAdmin(ordersHref(view));
   const [orders, counts, allCounts, testCounts] = await Promise.all([
-    listOrdersForAdmin({ filter, query }),
+    listOrdersForAdmin({ filter, query, limit: PAGE_SIZE, offset: (view.page - 1) * PAGE_SIZE }),
     countOrdersByStatus(query),
     query ? countOrdersByStatus() : null,
     countOrdersByStatus(query, { test: true }),
   ]);
 
-  const countFor = (statuses: readonly string[], from = counts) =>
-    statuses.reduce((sum, status) => sum + (from[status as keyof typeof from] ?? 0), 0);
-  const chipCount = (entry: (typeof ORDER_FILTERS)[number]) =>
-    countFor(entry.statuses, entry.id === "test" ? testCounts : counts);
+  const chipCount = (id: OrderFilter) => countInFilter(id, id === "test" ? testCounts : counts);
+  const info = pageInfo(chipCount(filter), view.page, PAGE_SIZE);
+  // An old link, or the last order on a page moved to another filter.
+  if (info.page !== view.page) redirect(ordersHref({ ...view, page: info.page }));
+  const photos = await orderPhotos(orders);
+
   const active = ORDER_FILTERS.find((entry) => entry.id === filter)!;
   const testView = filter === "test";
-  const total = testView ? chipCount(active) : countFor(ORDER_FILTERS[0].statuses);
-  // The Test chip only appears while there are test orders to show.
-  const chips = ORDER_FILTERS.filter((entry) => entry.id !== "test" || testView || chipCount(entry) > 0);
+  const total = testView ? chipCount("test") : chipCount("all");
+  // Cancelled and Test only appear while they hold something.
+  const chips = ORDER_FILTERS.filter(
+    ({ id }) => (id !== "test" && id !== "cancelled") || id === filter || chipCount(id) > 0
+  );
 
   let empty: { title: string; detail: string } | null = null;
   if (orders.length === 0) {
     if (query) empty = { title: `No orders match “${query}”`, detail: "Search by order ID, customer, phone, product or tracking ID." };
     else if (testView) empty = { title: "No test orders", detail: "Orders placed from a test account show up here." };
-    else if ((allCounts ? countFor(ORDER_FILTERS[0].statuses, allCounts) : total) === 0)
+    else if ((allCounts ? countInFilter("all", allCounts) : total) === 0)
       empty = { title: "No orders yet", detail: "New orders show up here as soon as they are paid." };
     else empty = { title: `No ${active.label.toLowerCase()} orders`, detail: "Orders show up here when their status changes." };
   }
@@ -82,14 +85,16 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
             return (
               <Link
                 key={entry.id}
-                href={listHref(entry.id, query)}
+                href={ordersHref({ filter: entry.id, query })}
                 aria-current={on ? "page" : undefined}
                 className={cn(CHIP, on ? CHIP_ON : CHIP_OFF)}
               >
-                {entry.label}
-                <span className={cn("font-medium tabular-nums", on ? "text-on-yellow" : "text-ink-muted")}>
-                  {chipCount(entry)}
-                </span>
+                <LinkPending>
+                  {entry.label}
+                  <span className={cn("font-medium tabular-nums", on ? "text-on-yellow" : "text-ink-muted")}>
+                    {chipCount(entry.id)}
+                  </span>
+                </LinkPending>
               </Link>
             );
           })}
@@ -108,7 +113,7 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
           <p className="text-base leading-[22px] font-semibold">{empty.title}</p>
           <p className="text-[13px] leading-[18px] text-ink-muted">{empty.detail}</p>
           {query && (
-            <Link href={listHref(filter, null)} className={cn(BUTTON_SECONDARY, "mt-2")}>
+            <Link href={ordersHref({ filter })} className={cn(BUTTON_SECONDARY, "mt-2")}>
               Clear search
             </Link>
           )}
@@ -117,10 +122,15 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
         <>
           <ul aria-label={`${active.label} orders`} className="flex flex-col border-t border-border lg:hidden">
             {orders.map((order) => (
-              <OrderRow key={order.id} order={order} />
+              <OrderRow key={order.id} order={order} photos={photos} view={view} />
             ))}
           </ul>
-          <OrdersTable orders={orders} className="hidden lg:table" />
+          <OrdersTable orders={orders} photos={photos} view={view} className="hidden lg:table" />
+          <Pagination
+            info={info}
+            noun={filter === "all" ? "orders" : `${active.label.toLowerCase()} orders`}
+            hrefFor={(page) => ordersHref({ ...view, page })}
+          />
         </>
       )}
     </main>

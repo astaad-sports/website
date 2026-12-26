@@ -1,6 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useState, type FormEvent } from "react";
+import { flushSync } from "react-dom";
 import Link from "next/link";
 import { ChevronDown, CircleAlert, PackageCheck, Truck } from "lucide-react";
 
@@ -48,24 +49,34 @@ function ErrorLine({ message, id }: { message?: string; id?: string }) {
 
 function OrderHeading({ order }: { order: QuickOrder }) {
   return (
-    <div className="flex min-w-0 flex-col">
-      <Link
-        href={`/admin/orders/${order.number}`}
-        className="self-start text-[15px] leading-[22px] font-semibold tabular-nums underline-offset-4 hover:underline"
-      >
-        {order.label}
-        <span className="font-normal text-ink-muted"> · {order.customer}</span>
-      </Link>
-      <span className="truncate text-[13px] leading-[18px] text-ink-muted">{order.items}</span>
-    </div>
+    <Link href={`/admin/orders/${order.number}`} className="group flex min-h-11 min-w-0 flex-1 flex-col justify-center">
+      <span className="text-[15px] leading-[22px] font-semibold tabular-nums underline-offset-4 group-hover:underline">{order.label}</span>
+      <span className="truncate text-[13px] leading-[18px] text-ink-muted">
+        {order.customer} · {order.items}
+      </span>
+    </Link>
   );
 }
 
 /**
  * An order to ship: the courier and tracking ID right in the row. Saving them
- * marks it shipped and emails the customer, as on the order page.
+ * marks it shipped and emails the customer, as on the order page. Where the
+ * fields stack (phones), only the `first` order has them open; the others
+ * show Add tracking, so several orders still fit on a screen or two.
  */
-function ShipRow({ order, defaultCarrier, onDone }: { order: QuickOrder; defaultCarrier: CarrierId; onDone: Done }) {
+function ShipRow({
+  order,
+  defaultCarrier,
+  first,
+  onDone,
+}: {
+  order: QuickOrder;
+  defaultCarrier: CarrierId;
+  first: boolean;
+  onDone: Done;
+}) {
+  const [opened, setOpened] = useState(false);
+  const open = first || opened;
   const [courier, setCourier] = useState<CarrierId>(isCarrierId(order.carrier) ? order.carrier : defaultCarrier);
   // An order with its tracking ID saved but not marked shipped yet starts with that ID.
   const [value, setValue] = useState(order.trackingNumber ?? "");
@@ -77,6 +88,12 @@ function ShipRow({ order, defaultCarrier, onDone }: { order: QuickOrder; default
   const fieldId = `ship-${order.id}`;
   const errorId = `${fieldId}-error`;
 
+  // Straight away, not in an effect: iOS only opens the keyboard within the tap.
+  function openFields() {
+    flushSync(() => setOpened(true));
+    document.getElementById(fieldId)?.focus();
+  }
+
   // Dispatched by hand so a failed save keeps the courier chosen (a form action resets the select).
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -86,9 +103,18 @@ function ShipRow({ order, defaultCarrier, onDone }: { order: QuickOrder; default
 
   return (
     <li className="flex flex-col gap-3 border-b border-border py-4">
-      <OrderHeading order={order} />
+      <div className="flex items-center justify-between gap-3">
+        <OrderHeading order={order} />
+        {!open && (
+          <button type="button" onClick={openFields} className={cn(BUTTON_SECONDARY, "@lg:hidden")}>
+            <Truck aria-hidden="true" strokeWidth={1.75} />
+            Add tracking
+            <span className="sr-only"> for {order.label}</span>
+          </button>
+        )}
+      </div>
       {order.stockNote && <ErrorLine message={order.stockNote} />}
-      <form onSubmit={submit} className="flex flex-col gap-2 @lg:flex-row @lg:items-start">
+      <form onSubmit={submit} className={cn("flex-col gap-2 @lg:flex @lg:flex-row @lg:items-start", open ? "flex" : "hidden")}>
         <input type="hidden" name="orderId" value={order.id} />
         <input type="hidden" name="from" value={order.status} />
         <div className="relative @lg:w-44 @lg:shrink-0">
@@ -233,8 +259,8 @@ export function QuickFulfilment({
         </h3>
         {toShip.length > 0 ? (
           <ul className="flex flex-col border-t border-border">
-            {toShip.map((order) => (
-              <ShipRow key={order.id} order={order} defaultCarrier={defaultCarrier} onDone={done} />
+            {toShip.map((order, index) => (
+              <ShipRow key={order.id} order={order} defaultCarrier={defaultCarrier} first={index === 0} onDone={done} />
             ))}
           </ul>
         ) : (

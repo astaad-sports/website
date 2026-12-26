@@ -8,10 +8,15 @@ import { Stars } from "@/components/storefront/stars";
 import type { ReviewWithProduct } from "@/db/reviews";
 import type { ReviewStatus } from "@/db/schema";
 import { formatShortDate } from "@/lib/format";
+import { pageInfo } from "@/lib/pagination";
 import { REVIEW_STATUS_LABEL, REVIEW_STATUSES, reviewByline } from "@/lib/reviews/model";
 import { cn } from "@/lib/utils";
 
+import { LinkPending } from "./link-pending";
+import { Pagination } from "./pagination";
 import { BUTTON_PRIMARY, CHIP, CHIP_OFF, CHIP_ON } from "./styles";
+
+const PAGE_SIZE = 20;
 
 const STATUS_TONE: Record<ReviewStatus, { dot: string; text: string }> = {
   new: { dot: "bg-brand-yellow ring-1 ring-brand-yellow-hover", text: "text-foreground" },
@@ -56,8 +61,8 @@ export function parseReviewTab(value: unknown): ReviewStatus {
   return REVIEW_STATUSES.find((status) => status === value) ?? "new";
 }
 
-export function reviewsHref(tab: ReviewStatus): string {
-  return `/admin/reviews?tab=${tab}`;
+export function reviewsHref(tab: ReviewStatus, page = 1): string {
+  return page > 1 ? `/admin/reviews?tab=${tab}&page=${page}` : `/admin/reviews?tab=${tab}`;
 }
 
 export function reviewHref(review: Pick<ReviewWithProduct, "id">): string {
@@ -119,10 +124,20 @@ const EMPTY: Record<ReviewStatus, { title: string; detail: string }> = {
 };
 
 /**
- * Every review on one tab, each tab with its count, and Add review. New
+ * One tab's reviews a page at a time, each tab with its count, and Add review. New
  * holds what customers sent and the admin hasn't looked at yet.
  */
-export function ReviewsOverview({ reviews, tab, now }: { reviews: ReviewWithProduct[]; tab: ReviewStatus; now: Date }) {
+export function ReviewsOverview({
+  reviews,
+  tab,
+  page = 1,
+  now,
+}: {
+  reviews: ReviewWithProduct[];
+  tab: ReviewStatus;
+  page?: number;
+  now: Date;
+}) {
   const byStatus = Object.fromEntries(REVIEW_STATUSES.map((status) => [status, [] as ReviewWithProduct[]])) as Record<
     ReviewStatus,
     ReviewWithProduct[]
@@ -133,6 +148,8 @@ export function ReviewsOverview({ reviews, tab, now }: { reviews: ReviewWithProd
     tab === "published"
       ? byStatus.published.sort((a, b) => (b.publishedAt?.getTime() ?? 0) - (a.publishedAt?.getTime() ?? 0))
       : byStatus[tab];
+  const info = pageInfo(rows.length, page, PAGE_SIZE);
+  const shown = rows.slice((info.page - 1) * PAGE_SIZE, info.page * PAGE_SIZE);
 
   return (
     <div className="flex max-w-[1048px] flex-col gap-6">
@@ -164,10 +181,12 @@ export function ReviewsOverview({ reviews, tab, now }: { reviews: ReviewWithProd
                 aria-current={on ? "page" : undefined}
                 className={cn(CHIP, "px-4", on ? CHIP_ON : CHIP_OFF)}
               >
-                {REVIEW_STATUS_LABEL[status]}
-                <span className={cn("font-medium tabular-nums", on ? "text-on-yellow" : "text-ink-muted")}>
-                  {byStatus[status].length}
-                </span>
+                <LinkPending>
+                  {REVIEW_STATUS_LABEL[status]}
+                  <span className={cn("font-medium tabular-nums", on ? "text-on-yellow" : "text-ink-muted")}>
+                    {byStatus[status].length}
+                  </span>
+                </LinkPending>
               </Link>
             );
           })}
@@ -180,11 +199,14 @@ export function ReviewsOverview({ reviews, tab, now }: { reviews: ReviewWithProd
             <p className="max-w-[360px] text-[13px] leading-[18px] text-ink-muted">{EMPTY[tab].detail}</p>
           </div>
         ) : (
-          <ul aria-label={`${REVIEW_STATUS_LABEL[tab]} reviews`} className="flex flex-col border-t border-border">
-            {rows.map((review) => (
-              <ReviewRow key={review.id} review={review} now={now} />
-            ))}
-          </ul>
+          <>
+            <ul aria-label={`${REVIEW_STATUS_LABEL[tab]} reviews`} className="flex flex-col border-t border-border">
+              {shown.map((review) => (
+                <ReviewRow key={review.id} review={review} now={now} />
+              ))}
+            </ul>
+            <Pagination info={info} noun={`${REVIEW_STATUS_LABEL[tab].toLowerCase()} reviews`} hrefFor={(next) => reviewsHref(tab, next)} />
+          </>
         )}
       </div>
     </div>

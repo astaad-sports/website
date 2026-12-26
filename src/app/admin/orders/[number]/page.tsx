@@ -3,9 +3,11 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft, CircleAlert, FlaskConical, Mail, Phone } from "lucide-react";
+import { ChevronDown, ChevronLeft, CircleAlert, FlaskConical, Mail, MessageCircle, Phone } from "lucide-react";
 
 import { CancelOrder } from "@/components/admin/cancel-order";
+import { CopyButton } from "@/components/admin/copy-button";
+import { itemsSummary, OrderPhoto } from "@/components/admin/order-rows";
 import { FailedEmails } from "@/components/admin/failed-emails";
 import { NextStepButton, StatusStepper } from "@/components/admin/fulfilment-controls";
 import { StatusLabel } from "@/components/admin/status-label";
@@ -26,8 +28,10 @@ import {
   formatShortDate,
   mobileHref,
   parseOrderNumber,
+  whatsappHref,
 } from "@/lib/format";
 import { canCancel, isFulfilmentStatus, stockShortfallNotice } from "@/lib/orders/fulfilment";
+import { ordersHref, parseOrdersView } from "@/lib/orders/list-view";
 import { productImage } from "@/lib/orders/product-image";
 import { defaultCarrier } from "@/lib/settings/model";
 import { getStoreSettings } from "@/lib/settings/store";
@@ -51,7 +55,7 @@ const placedAt = new Intl.DateTimeFormat("en-IN", {
 function Section({ id, title, children, className }: { id: string; title: string; children: ReactNode; className?: string }) {
   return (
     <section aria-labelledby={id} className={cn("flex flex-col gap-3 border-t border-border py-5", className)}>
-      <h2 id={id} className={SECTION_LABEL}>
+      <h2 id={id} className={cn(SECTION_LABEL, "scroll-mt-20")}>
         {title}
       </h2>
       {children}
@@ -96,8 +100,10 @@ function TotalsRow({ label, detail, amount }: { label: string; detail?: ReactNod
 }
 
 /** One order: move it along, add its tracking ID, and see who and what it is for. */
-export default async function AdminOrderPage({ params }: PageProps<"/admin/orders/[number]">) {
+export default async function AdminOrderPage({ params, searchParams }: PageProps<"/admin/orders/[number]">) {
   const { number: raw } = await params;
+  // The list the order was opened from, for the way back.
+  const view = parseOrdersView(await searchParams);
   await requireAdmin(`/admin/orders/${raw}`);
   const number = parseOrderNumber(raw);
   if (!number) notFound();
@@ -116,6 +122,18 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
   const hasTracking = Boolean(order.trackingNumber);
   const customerName = order.customer.name?.trim() || order.shipName;
   const email = order.customer.email ?? order.email;
+  const chat = whatsappHref(order.shipPhone);
+  const [first] = order.items;
+  // As a courier's label or booking form wants it.
+  const label = [
+    order.shipName,
+    order.shipLine1,
+    order.shipLine2,
+    `${order.shipCity}, ${order.shipState} ${order.shipPincode}`,
+    formatMobile(order.shipPhone),
+  ]
+    .filter(Boolean)
+    .join("\n");
   // Failed or stuck emails that Send again can still send; one about a step the order has left stays quiet.
   const failedEmails = emailsToSendAgain(emails, order).map((row) => ({
     id: row.id,
@@ -136,7 +154,7 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
     <main className={cn(PAGE, "gap-4 pt-1 lg:gap-6 lg:pt-6")}>
       <div className="flex flex-col gap-1">
         <Link
-          href={order.isTest ? "/admin/orders?status=test" : "/admin/orders"}
+          href={order.isTest ? ordersHref({ ...view, filter: "test" }) : ordersHref(view)}
           className="-ml-1.5 inline-flex min-h-11 items-center gap-1 self-start rounded-sm pr-2 text-sm leading-5 font-semibold"
         >
           <ChevronLeft className="size-5" strokeWidth={1.5} aria-hidden="true" />
@@ -163,6 +181,21 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
           </p>
         )}
         <FailedEmails emails={failedEmails} />
+        {/* On phones the products and address are below the controls, so what to pack is said up here too. */}
+        <a href="#product-title" className="mt-2 flex min-h-14 items-center gap-3 border-t border-border pt-4 lg:hidden">
+          <OrderPhoto
+            src={first && (photos.get(first.productSlug) ?? productImage(first.productKind, first.productSlug) ?? undefined)}
+            className="size-12"
+          />
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="truncate text-[15px] leading-[22px] font-semibold">{itemsSummary(order)}</span>
+            <span className="truncate text-[13px] leading-[18px] text-ink-muted">
+              {order.shipName} · {order.shipCity}
+            </span>
+          </span>
+          <ChevronDown className="size-5 shrink-0 text-ink-muted" strokeWidth={1.5} aria-hidden="true" />
+          <span className="sr-only">Go to the products and address</span>
+        </a>
       </div>
 
       <div className="grid lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start lg:gap-12">
@@ -244,6 +277,18 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
                 <Phone className="size-5 text-ink-muted" strokeWidth={1.5} aria-hidden="true" />
                 {formatMobile(order.shipPhone)}
               </a>
+              {chat && (
+                <a
+                  href={chat}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex min-h-11 items-center gap-2.5 text-[15px] leading-[22px]"
+                >
+                  <MessageCircle className="size-5 text-ink-muted" strokeWidth={1.5} aria-hidden="true" />
+                  Message on WhatsApp
+                  <span className="sr-only">(opens in a new tab)</span>
+                </a>
+              )}
               {email && (
                 <a href={`mailto:${email}`} className="flex min-h-11 items-center gap-2.5 text-[15px] leading-[22px] break-all">
                   <Mail className="size-5 shrink-0 text-ink-muted" strokeWidth={1.5} aria-hidden="true" />
@@ -279,6 +324,9 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
                 {order.shipCity}, {order.shipState} {order.shipPincode}
               </span>
             </address>
+            <div className="flex">
+              <CopyButton text={label} label="Copy address and mobile" />
+            </div>
           </Section>
 
           <Section id="product-title" title={order.items.length === 1 ? "Product" : "Products"}>

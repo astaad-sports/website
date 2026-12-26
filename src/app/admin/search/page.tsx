@@ -1,20 +1,36 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronLeft, Search } from "lucide-react";
+import { ArrowRight, ChevronLeft, Search } from "lucide-react";
 
-import { CustomerRow } from "@/components/admin/customer-rows";
+import { CustomerRow, customersHref } from "@/components/admin/customer-rows";
 import { OrderRow } from "@/components/admin/order-rows";
 import { byStoreOrder, matchesProductSearch, ProductResultRow, toProductListItem } from "@/components/admin/product-row";
-import { PAGE, SEARCH_FIELD, SECTION_LABEL } from "@/components/admin/styles";
-import { listCustomers } from "@/db/customers";
-import { listOrdersForAdmin } from "@/db/orders";
+import { BUTTON_SECONDARY, PAGE, SEARCH_FIELD, SECTION_LABEL } from "@/components/admin/styles";
+import { countCustomers, listCustomers } from "@/db/customers";
+import { countOrdersByStatus, listOrdersForAdmin } from "@/db/orders";
 import { listProductsWithImages } from "@/db/products";
 import { requireAdmin } from "@/lib/auth/session";
-import { normaliseSearch } from "@/lib/orders/fulfilment";
+import { countInFilter, normaliseSearch } from "@/lib/orders/fulfilment";
+import { ordersHref } from "@/lib/orders/list-view";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Search" };
 
 const SEARCH_LABEL = "Search orders, products and customers";
+
+/** Orders and customers named here; the rest are a link to their own list. */
+const MOST = 10;
+
+/** "View all 43 orders", under the first few. */
+function ViewAll({ href, total, noun }: { href: string; total: number; noun: string }) {
+  if (total <= MOST) return null;
+  return (
+    <Link href={href} className={cn(BUTTON_SECONDARY, "mt-3 lg:self-start")}>
+      View all {total} {noun}
+      <ArrowRight aria-hidden="true" />
+    </Link>
+  );
+}
 
 /** Products by name, SKU, grade or range, in store order. There are a few dozen at most. */
 async function findProducts(query: string) {
@@ -32,9 +48,16 @@ async function findProducts(query: string) {
 export default async function AdminSearchPage({ searchParams }: PageProps<"/admin/search">) {
   const query = normaliseSearch((await searchParams).q);
   await requireAdmin(query ? `/admin/search?q=${encodeURIComponent(query)}` : "/admin/search");
-  const [orders, productHits, customers] = query
-    ? await Promise.all([listOrdersForAdmin({ query, limit: 50 }), findProducts(query), listCustomers({ query, limit: 20 })])
-    : [[], [], []];
+  const [orders, orderCounts, productHits, customers, customerTotal] = query
+    ? await Promise.all([
+        listOrdersForAdmin({ query, limit: MOST }),
+        countOrdersByStatus(query),
+        findProducts(query),
+        listCustomers({ query, limit: MOST }),
+        countCustomers(query),
+      ])
+    : [[], {}, [], [], 0];
+  const orderTotal = countInFilter("all", orderCounts);
 
   return (
     <main className={PAGE}>
@@ -100,13 +123,14 @@ export default async function AdminSearchPage({ searchParams }: PageProps<"/admi
                 <h2 id="orders-found" className={SECTION_LABEL}>
                   Orders
                 </h2>
-                <span className="text-xs leading-4 font-semibold text-ink-muted tabular-nums">{orders.length}</span>
+                <span className="text-xs leading-4 font-semibold text-ink-muted tabular-nums">{orderTotal}</span>
               </div>
               <ul className="flex flex-col border-t border-border">
                 {orders.map((order) => (
                   <OrderRow key={order.id} order={order} />
                 ))}
               </ul>
+              <ViewAll href={ordersHref({ query })} total={orderTotal} noun="orders" />
             </section>
           )}
           {customers.length > 0 && (
@@ -115,13 +139,14 @@ export default async function AdminSearchPage({ searchParams }: PageProps<"/admi
                 <h2 id="customers-found" className={SECTION_LABEL}>
                   Customers
                 </h2>
-                <span className="text-xs leading-4 font-semibold text-ink-muted tabular-nums">{customers.length}</span>
+                <span className="text-xs leading-4 font-semibold text-ink-muted tabular-nums">{customerTotal}</span>
               </div>
               <ul className="flex flex-col border-t border-border">
                 {customers.map((customer) => (
                   <CustomerRow key={customer.id} customer={customer} />
                 ))}
               </ul>
+              <ViewAll href={customersHref({ query })} total={customerTotal} noun="customers" />
             </section>
           )}
           {productHits.length > 0 && (

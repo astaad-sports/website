@@ -15,7 +15,7 @@ import {
 } from "@/lib/orders/fulfilment";
 import { cn } from "@/lib/utils";
 
-import { BUTTON_PRIMARY } from "./styles";
+import { BUTTON_PRIMARY, BUTTON_SECONDARY } from "./styles";
 import { Toast } from "./toast";
 
 /** The tracking ID field; status buttons send the admin here when an order needs one first. */
@@ -165,7 +165,8 @@ export function NextStepButton({
         onClick={pointsToTracking ? focusTrackingField : undefined}
         disabled={!next || pending}
         className={cn(
-          BUTTON_PRIMARY,
+          // Beside the tracking form this only points to its field, so the form's own button is the yellow one.
+          pointsToTracking && placement === "inline" ? BUTTON_SECONDARY : BUTTON_PRIMARY,
           "min-h-12 w-full",
           !next && "bg-surface-sunken text-ink-muted disabled:cursor-default disabled:opacity-100"
         )}

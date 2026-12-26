@@ -1,28 +1,40 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Search, Users } from "lucide-react";
 
-import { CustomerRow, CustomersTable } from "@/components/admin/customer-rows";
+import { CustomerRow, customersHref, CustomersTable } from "@/components/admin/customer-rows";
+import { Pagination } from "@/components/admin/pagination";
 import { BUTTON_SECONDARY, PAGE, SEARCH_FIELD } from "@/components/admin/styles";
 import { countCustomers, listCustomers } from "@/db/customers";
 import { requireAdmin } from "@/lib/auth/session";
 import { normaliseSearch } from "@/lib/orders/fulfilment";
+import { pageInfo, parsePage } from "@/lib/pagination";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Customers" };
 
-/** Everyone with an account: search by name, email or mobile, and open one to see their orders and addresses. */
+const PAGE_SIZE = 25;
+
+/** Everyone with an account, a page at a time: search by name, email or mobile, and open one to see their orders and addresses. */
 export default async function AdminCustomersPage({ searchParams }: PageProps<"/admin/customers">) {
-  const query = normaliseSearch((await searchParams).q);
-  await requireAdmin(query ? `/admin/customers?q=${encodeURIComponent(query)}` : "/admin/customers");
-  const [customers, total] = await Promise.all([listCustomers({ query }), countCustomers()]);
+  const params = await searchParams;
+  const query = normaliseSearch(params.q);
+  const page = parsePage(params.page);
+  await requireAdmin(customersHref({ query, page }));
+  const [customers, total] = await Promise.all([
+    listCustomers({ query, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE }),
+    countCustomers(query),
+  ]);
+  const info = pageInfo(total, page, PAGE_SIZE);
+  if (info.page !== page) redirect(customersHref({ query, page: info.page }));
 
   return (
     <main className={PAGE}>
       <header className="flex flex-col gap-1">
         <h1 className="type-heading-lg">Customers</h1>
         <p className="hidden text-[13px] leading-[18px] text-ink-muted tabular-nums lg:block">
-          {query ? customers.length : total} {(query ? customers.length : total) === 1 ? "customer" : "customers"}
+          {total} {total === 1 ? "customer" : "customers"}
           {query && ` matching “${query}”`}
         </p>
       </header>
@@ -58,6 +70,7 @@ export default async function AdminCustomersPage({ searchParams }: PageProps<"/a
             ))}
           </ul>
           <CustomersTable customers={customers} className="hidden lg:table" />
+          <Pagination info={info} noun="customers" hrefFor={(next) => customersHref({ query, page: next })} />
         </>
       )}
     </main>

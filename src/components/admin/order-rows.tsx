@@ -1,8 +1,10 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 
 import type { OrderWithItems } from "@/db/orders";
 import { formatOrderNumber, formatPaise, formatShortDate } from "@/lib/format";
+import { adminOrderHref, type OrdersView } from "@/lib/orders/list-view";
 import { cn } from "@/lib/utils";
 
 import { StatusLabel } from "./status-label";
@@ -14,46 +16,65 @@ export function itemsSummary(order: OrderWithItems): string {
   return `${names[0]} + ${names.length - 1} more`;
 }
 
-function orderHref(order: OrderWithItems) {
-  return `/admin/orders/${order.number}`;
+/** What was ordered, as a small photo; an empty tile for a product with none. */
+export function OrderPhoto({ src, className }: { src?: string; className?: string }) {
+  return (
+    <span className={cn("relative block shrink-0 overflow-hidden rounded-sm bg-surface-sunken", className)}>
+      {src && <Image src={src} alt="" fill sizes="48px" className="object-contain p-1" />}
+    </span>
+  );
 }
 
 /**
  * One order as a list row. `full` (the Orders list) adds the date line;
- * `compact` (Home) keeps it to two lines.
+ * `compact` (Home) keeps it to two lines. `photos` (see orderPhotos) puts
+ * the product's photo at the start; `view` is the list to come back to.
  */
-export function OrderRow({ order, variant = "full" }: { order: OrderWithItems; variant?: "full" | "compact" }) {
+export function OrderRow({
+  order,
+  variant = "full",
+  photos,
+  view,
+}: {
+  order: OrderWithItems;
+  variant?: "full" | "compact";
+  photos?: Map<string, string>;
+  view?: OrdersView;
+}) {
   const date = formatShortDate(order.paidAt ?? order.createdAt);
   return (
     <li className="border-b border-border">
       <Link
-        href={orderHref(order)}
-        className="flex min-h-16 flex-col justify-center gap-0.5 py-3 transition-colors hover:bg-surface-sunken/60"
+        href={adminOrderHref(order.number, view)}
+        className="flex min-h-16 items-center gap-3 py-3 transition-colors hover:bg-surface-sunken/60"
       >
-        <span className="flex items-center justify-between gap-3">
-          <span className="text-[15px] leading-[22px] font-semibold tabular-nums">#{formatOrderNumber(order.number)}</span>
-          <span className="text-[15px] leading-[22px] font-semibold whitespace-nowrap tabular-nums">
-            {formatPaise(order.totalPaise)}
-          </span>
-        </span>
-        {variant === "full" ? (
-          <>
-            <span className="truncate text-[13px] leading-[18px] text-ink-muted">
-              {order.shipName} · {itemsSummary(order)}
-            </span>
-            <span className="mt-0.5 flex items-center justify-between gap-3">
-              <span className="text-[13px] leading-[18px] text-ink-muted tabular-nums">{date}</span>
-              <StatusLabel status={order.status} />
-            </span>
-          </>
-        ) : (
+        {photos && <OrderPhoto src={photos.get(order.id)} className="size-14" />}
+        <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
           <span className="flex items-center justify-between gap-3">
-            <span className="min-w-0 truncate text-[13px] leading-[18px] text-ink-muted">
-              {order.shipName} · {itemsSummary(order)}
+            <span className="text-[15px] leading-[22px] font-semibold tabular-nums">#{formatOrderNumber(order.number)}</span>
+            <span className="text-[15px] leading-[22px] font-semibold whitespace-nowrap tabular-nums">
+              {formatPaise(order.totalPaise)}
             </span>
-            <StatusLabel status={order.status} className="shrink-0" />
           </span>
-        )}
+          {variant === "full" ? (
+            <>
+              <span className="truncate text-[13px] leading-[18px] text-ink-muted">
+                {order.shipName} · {itemsSummary(order)}
+              </span>
+              <span className="mt-0.5 flex items-center justify-between gap-3">
+                <span className="text-[13px] leading-[18px] text-ink-muted tabular-nums">{date}</span>
+                <StatusLabel status={order.status} />
+              </span>
+            </>
+          ) : (
+            <span className="flex items-center justify-between gap-3">
+              <span className="min-w-0 truncate text-[13px] leading-[18px] text-ink-muted">
+                {order.shipName} · {itemsSummary(order)}
+              </span>
+              <StatusLabel status={order.status} className="shrink-0" />
+            </span>
+          )}
+        </span>
       </Link>
     </li>
   );
@@ -62,8 +83,18 @@ export function OrderRow({ order, variant = "full" }: { order: OrderWithItems; v
 const TH = "h-10 bg-surface-sunken px-3 text-left text-xs leading-4 font-semibold tracking-[0.08em] text-ink-muted uppercase";
 const TD = "h-14 border-b border-border px-3 text-sm leading-5";
 
-/** The Orders list as a plain table on desktop. */
-export function OrdersTable({ orders, className }: { orders: OrderWithItems[]; className?: string }) {
+/** The Orders list as a plain table on desktop; `photos` and `view` as for OrderRow. */
+export function OrdersTable({
+  orders,
+  photos,
+  view,
+  className,
+}: {
+  orders: OrderWithItems[];
+  photos: Map<string, string>;
+  view: OrdersView;
+  className?: string;
+}) {
   return (
     <table className={cn("w-full border-collapse", className)}>
       <thead>
@@ -95,20 +126,25 @@ export function OrdersTable({ orders, className }: { orders: OrderWithItems[]; c
         {orders.map((order) => (
           <tr key={order.id} className="transition-colors hover:bg-surface-sunken/60">
             <td className={TD}>
-              <Link href={orderHref(order)} className="inline-flex min-h-11 items-center font-semibold tabular-nums">
+              <Link href={adminOrderHref(order.number, view)} className="inline-flex min-h-11 items-center font-semibold tabular-nums">
                 #{formatOrderNumber(order.number)}
               </Link>
             </td>
             <td className={cn(TD, "text-ink-muted tabular-nums")}>{formatShortDate(order.paidAt ?? order.createdAt)}</td>
             <td className={cn(TD, "max-w-52 truncate")}>{order.shipName}</td>
-            <td className={cn(TD, "max-w-0 truncate")}>{itemsSummary(order)}</td>
+            <td className={cn(TD, "max-w-0")}>
+              <span className="flex items-center gap-3">
+                <OrderPhoto src={photos.get(order.id)} className="size-10" />
+                <span className="truncate">{itemsSummary(order)}</span>
+              </span>
+            </td>
             <td className={cn(TD, "text-right font-semibold whitespace-nowrap tabular-nums")}>{formatPaise(order.totalPaise)}</td>
             <td className={cn(TD, "pl-8")}>
               <StatusLabel status={order.status} />
             </td>
             <td className={cn(TD, "pr-0")}>
               <Link
-                href={orderHref(order)}
+                href={adminOrderHref(order.number, view)}
                 aria-label={`Open order #${formatOrderNumber(order.number)}`}
                 className="flex size-11 items-center justify-center rounded-sm text-ink-muted hover:bg-surface-sunken"
               >

@@ -101,7 +101,7 @@ function SummaryCell({
     <Link
       href={href}
       className={cn(
-        "flex min-h-16 min-w-0 flex-col justify-center gap-0.5 py-2 pr-1.5 transition-colors hover:bg-surface-sunken/60 lg:pr-2",
+        "flex min-h-16 min-w-0 flex-col gap-0.5 py-2.5 pr-1.5 transition-colors hover:bg-surface-sunken/60 lg:pr-2",
         !first && "border-l border-border pl-2.5 lg:pl-4"
       )}
     >

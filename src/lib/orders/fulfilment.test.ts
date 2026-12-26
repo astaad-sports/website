@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { ORDER_STATUS_LABEL } from "./status";
 import {
   ADMIN_STATUS_LABEL,
+  countInFilter,
   daysSince,
   FULFILMENT_STEPS,
   filterStatuses,
@@ -111,4 +112,12 @@ describe("daysSince", () => {
   test("is 0 without a date", () => {
     expect(daysSince(null, now)).toBe(0);
   });
+});
+
+test("a filter counts the orders in its statuses", () => {
+  const counts = { pending_payment: 9, paid: 2, packed: 1, shipped: 4, delivered: 20, cancelled: 3 };
+  expect(countInFilter("all", counts)).toBe(30);
+  expect(countInFilter("pending", counts)).toBe(3);
+  expect(countInFilter("cancelled", counts)).toBe(3);
+  expect(countInFilter("cancelled", {})).toBe(0);
 });
