@@ -40,10 +40,13 @@
     // "preview" keeps analytics, search engines and the daily jobs off (bun run deploy:preview).
     "DEPLOY_ENV": "production"
   },
-  "observability": { "enabled": true }
-  // Added when the domain moves over, not before: a deploy with this takes the domain.
-  // "routes": [
-  //   { "pattern": "astaadsports.com", "custom_domain": true },
-  //   { "pattern": "www.astaadsports.com", "custom_domain": true }
-  // ]
+  "observability": { "enabled": true },
+  // The store's own addresses. www. goes on to the bare domain (worker/routing.ts).
+  // Routes, not custom domains: those need the domain's DNS records deleted first.
+  // A route answers only while the record for its name is Proxied (orange cloud)
+  // in Cloudflare's DNS settings; set to DNS only, the name goes to Vercel again.
+  "routes": [
+    { "pattern": "astaadsports.com/*", "zone_name": "astaadsports.com" },
+    { "pattern": "www.astaadsports.com/*", "zone_name": "astaadsports.com" }
+  ]
 }
