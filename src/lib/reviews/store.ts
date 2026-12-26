@@ -1,6 +1,7 @@
 import "server-only";
 
 import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
+import { cache } from "react";
 
 import { hasDatabase } from "@/db";
 import { listVerifiedReviewIds } from "@/db/review-customers";
@@ -80,10 +81,8 @@ const getCachedReviews = unstable_cache(loadPublished, ["published-reviews-v3"],
   revalidate: REVIEWS_REVALIDATE,
 });
 
-/** Published reviews for the store, the latest published first. Cached until the admin changes one. */
-export async function getPublishedReviews(): Promise<PublicReview[]> {
-  return getCachedReviews();
-}
+/** Published reviews for the store, the latest published first. Cached until the admin changes one, and read once a page. */
+export const getPublishedReviews = cache((): Promise<PublicReview[]> => getCachedReviews());
 
 /**
  * Call after a review is published, hidden, edited or deleted, from a Server

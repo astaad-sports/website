@@ -1,6 +1,7 @@
 import "server-only";
 
 import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
+import { cache } from "react";
 
 import { hasDatabase } from "@/db";
 import { listAnnouncedOffers, listAutomaticOffers } from "@/db/offers";
@@ -96,11 +97,12 @@ const getCatalogueInputs = unstable_cache(loadInputs, ["store-catalogue-inputs",
  * product's rating from its published reviews. Hidden products are not in it.
  * The data behind it is cached until an admin changes a product, offer,
  * setting or review; pages render for each request (see the root layout).
+ * A page's many parts share one copy: each read of that cache is a trip to storage.
  */
-export async function getStoreCatalogue(): Promise<StoreCatalogue> {
+export const getStoreCatalogue = cache(async (): Promise<StoreCatalogue> => {
   const [inputs, reviews] = await Promise.all([getCatalogueInputs(), getPublishedReviews()]);
   return buildCatalogue(inputs, new Date(), ratingsByProduct(reviews));
-}
+});
 
 /** The catalogue straight from the database, for pricing a checkout against current stock and offers. Without ratings. */
 export async function getFreshStoreCatalogue(): Promise<StoreCatalogue> {

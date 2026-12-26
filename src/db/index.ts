@@ -24,6 +24,8 @@ function createDb(config: PoolConfig): Database {
 // connections to Neon open. A Worker may hold six connections at a time.
 const requestDbs = new WeakMap<object, Database>();
 const MAX_PER_REQUEST = 5;
+// Left alone, pg waits for a connection for ever.
+const CONNECT_WITHIN_MS = 10_000;
 
 // Everywhere else, one pool per server. The global survives dev hot reloads,
 // which would otherwise open a new pool on every edit.
@@ -48,7 +50,7 @@ export function getDb(): Database {
   let db = requestDbs.get(worker.ctx);
   if (!db) {
     const connectionString = worker.env.HYPERDRIVE?.connectionString ?? process.env.DATABASE_URL;
-    db = createDb({ connectionString, max: MAX_PER_REQUEST });
+    db = createDb({ connectionString, max: MAX_PER_REQUEST, connectionTimeoutMillis: CONNECT_WITHIN_MS });
     requestDbs.set(worker.ctx, db);
   }
   return db;

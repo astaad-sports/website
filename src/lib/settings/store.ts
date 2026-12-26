@@ -1,6 +1,7 @@
 import "server-only";
 
 import { unstable_cache } from "next/cache";
+import { cache } from "react";
 
 import { hasDatabase } from "@/db";
 import { readSettings } from "@/db/settings";
@@ -15,12 +16,14 @@ import { DEFAULT_SETTINGS, type Settings } from "./model";
  * still reach the footer. The defaults stand in until the first save, and
  * while no database is configured.
  */
-export const getStoreSettings = unstable_cache(
-  async (): Promise<Settings> => {
-    return getFreshSettings();
-  },
-  ["store-settings"],
-  { tags: [PRODUCTS_TAG], revalidate: CATALOGUE_REVALIDATE }
+export const getStoreSettings = cache(
+  unstable_cache(
+    async (): Promise<Settings> => {
+      return getFreshSettings();
+    },
+    ["store-settings"],
+    { tags: [PRODUCTS_TAG], revalidate: CATALOGUE_REVALIDATE }
+  )
 );
 
 /** The settings straight from the database, for pricing an order. */
