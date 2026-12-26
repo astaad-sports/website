@@ -98,16 +98,17 @@ export default async function BatPage({ params, searchParams }: PageProps<"/bats
           size,
         })}
       />
-      <SiteHeader activeHref={getCategory("bats")?.href} />
+      <SiteHeader sticky activeHref={getCategory("bats")?.href} />
       <main className="flex-1">
-        <ProductHero bat={bat} delivery={delivery} reviews={reviews} size={size} />
+        <ProductHero bat={bat} delivery={delivery} reviews={reviews} size={size} chatPhone={settings.supportPhone} />
         <ProductBuilder key={`${bat.slug}:${size ?? ""}`} bat={bat} deliveryFeePaise={delivery.feePaise} size={size} />
         <ProductStory bat={bat} />
         <ProductDetails bat={bat} />
         <ProductReviews productId={bat.id} productName={bat.name} reviews={reviews} />
-        <TrustStrip items={PRODUCT_TRUST} tone="sunken" />
+        <TrustStrip items={PRODUCT_TRUST} tone="sunken" className="max-md:hidden" />
         <CompleteYourKit eyebrow={`Pairs with the ${bat.name}`} items={kitTilesForBat(catalogue)} />
         <FinalCta
+          compact
           label={cta}
           title="Ready for your"
           highlight="bigger innings?"

@@ -9,6 +9,15 @@ function customerHref(customer: Pick<CustomerSummary, "id">) {
   return `/admin/customers/${customer.id}`;
 }
 
+/** The Customers list at a search and page. */
+export function customersHref({ query = null, page = 1 }: { query?: string | null; page?: number } = {}): string {
+  const params = new URLSearchParams();
+  if (query) params.set("q", query);
+  if (page > 1) params.set("page", String(page));
+  const search = params.toString();
+  return search ? `/admin/customers?${search}` : "/admin/customers";
+}
+
 /** The customer's name, or their email or number while they have given no name. */
 export function customerName(customer: Pick<CustomerSummary, "name" | "email" | "phone">): string {
   return customer.name?.trim() || customer.email || (customer.phone ? formatMobile(customer.phone) : "No name");
@@ -46,6 +55,11 @@ export function CustomerRow({ customer }: { customer: CustomerSummary }) {
 
 const TH = "h-10 bg-surface-sunken px-3 text-left text-xs leading-4 font-semibold tracking-[0.08em] text-ink-muted uppercase";
 const TD = "h-14 border-b border-border px-3 text-sm leading-5";
+
+/** A count in the table, greyed at 0 so the customers who have something stand out. */
+function CountCell({ count }: { count: number }) {
+  return <td className={cn(TD, "text-right tabular-nums", count === 0 && "text-ink-subtle")}>{count}</td>;
+}
 
 /** The Customers list as a plain table on desktop. */
 export function CustomersTable({ customers, className }: { customers: CustomerSummary[]; className?: string }) {
@@ -91,9 +105,9 @@ export function CustomersTable({ customers, className }: { customers: CustomerSu
             <td className={cn(TD, "whitespace-nowrap text-ink-muted tabular-nums")}>
               {customer.phone ? formatMobile(customer.phone) : ""}
             </td>
-            <td className={cn(TD, "text-right tabular-nums")}>{customer.orders}</td>
-            <td className={cn(TD, "text-right tabular-nums")}>{customer.addresses}</td>
-            <td className={cn(TD, "text-right tabular-nums")}>{customer.reviews}</td>
+            <CountCell count={customer.orders} />
+            <CountCell count={customer.addresses} />
+            <CountCell count={customer.reviews} />
             <td className={cn(TD, "pl-8 whitespace-nowrap text-ink-muted tabular-nums")}>{formatShortDate(customer.createdAt)}</td>
             <td className={cn(TD, "pr-0")}>
               <Link

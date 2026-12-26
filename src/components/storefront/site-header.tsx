@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { Menu, Search, Truck, User } from "lucide-react";
+import { Menu, Truck, User } from "lucide-react";
 
 import { Crest } from "@/components/astaad";
 import { CartLink } from "@/components/cart/cart-link";
-import { Input } from "@/components/ui/input";
 import {
   Sheet,
   SheetClose,
@@ -17,6 +16,7 @@ import { STORE_CATEGORIES } from "@/lib/catalogue";
 import { cn } from "@/lib/utils";
 
 import { OffersMenuItem, OffersNavLink, SiteOfferBar } from "./offer-bar";
+import { HeaderSearch, SearchSheet } from "./site-search";
 
 const ACTION_ICON = "size-[22px]";
 const ACTION_LINK =
@@ -45,9 +45,10 @@ function HeaderAction({
 }
 
 /**
- * The 72px black storefront header: crest, the five category links, a search
- * pill, then account, wishlist and cart. On small screens the links move into
- * a Sheet behind a menu button and the crest sits in the centre. `sticky`
+ * The 72px black storefront header: crest, the five category links, the
+ * product search, then account, wishlist and cart. On small screens the links
+ * move into a Sheet behind a menu button, the crest sits in the centre and
+ * the search opens from an icon beside the cart. `sticky`
  * keeps the bar at the top of the screen on phones (below md) as the page scrolls.
  * While an offer is announced, the yellow offer bar sits above it (and
  * scrolls away), and "Offers" joins the links.
@@ -68,7 +69,8 @@ export function SiteHeader({ activeHref, sticky }: { activeHref?: string; sticky
         )}
       >
         <div className="site-shell flex h-14 items-center gap-4 lg:h-[72px] lg:gap-10">
-          <div className="lg:hidden">
+          {/* The two sides share the room equally, so the crest stays in the centre. */}
+          <div className="flex flex-1 lg:hidden">
             <Sheet>
               <SheetTrigger
                 aria-label="Open menu"
@@ -121,7 +123,7 @@ export function SiteHeader({ activeHref, sticky }: { activeHref?: string; sticky
           <Link
             href="/"
             aria-label="Astaad Sports home"
-            className="mx-auto flex h-12 shrink-0 items-center lg:mx-0"
+            className="flex h-12 shrink-0 items-center"
           >
             <Crest size={46} priority className="h-10! lg:h-[46px]!" />
           </Link>
@@ -152,17 +154,10 @@ export function SiteHeader({ activeHref, sticky }: { activeHref?: string; sticky
             />
           </nav>
 
-          <label className="ml-auto hidden h-11 w-full max-w-[440px] cursor-text items-center gap-3 rounded-full bg-surface-dark-raised px-[18px] text-on-dark-subtle focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-yellow lg:flex">
-            <Search className="size-[18px] shrink-0" strokeWidth={1.5} aria-hidden="true" />
-            <span className="sr-only">Search</span>
-            <Input
-              type="search"
-              placeholder="Search bats, gloves, helmets..."
-              className="h-auto flex-1 rounded-none border-0 bg-transparent px-0 py-0 text-sm leading-5 text-on-dark placeholder:text-on-dark-subtle focus-visible:outline-none"
-            />
-          </label>
+          <HeaderSearch className="ml-auto hidden w-full max-w-[440px] lg:block" />
 
-          <div className="flex items-center gap-1">
+          <div className="flex flex-1 items-center justify-end gap-1 lg:flex-none">
+            <SearchSheet className={cn(ACTION_LINK, "lg:hidden")} iconClassName={ACTION_ICON} />
             <HeaderAction href="/account" label="Account" icon={User} className="hidden lg:flex" />
             <WishlistLink className={cn(ACTION_LINK, "hidden lg:flex")} iconClassName={ACTION_ICON} />
             <CartLink className={ACTION_LINK} iconClassName={ACTION_ICON} />

@@ -13,8 +13,9 @@ const POSTER = siteImage("home/hero-astaad-sports");
 
 /**
  * The hero: the Astaad Sports poster of players with their Astaad kit on the
- * right, the headline on the left. On phones the poster runs across the top
- * of the screen and the headline and buttons follow under it.
+ * right, the headline on the left. On phones the poster is cropped to its
+ * title and first row of players, and fades into the headline and buttons, so
+ * all of it fits on the first screen with the categories starting below.
  */
 export function HomeHero() {
   return (
@@ -34,20 +35,20 @@ export function HomeHero() {
       <div className="site-shell relative flex flex-col md:grid md:min-h-[640px] md:grid-cols-[minmax(0,1fr)_auto] md:grid-rows-[1fr_auto] md:gap-x-8 md:gap-y-8 md:py-12 lg:min-h-[760px] lg:gap-x-12 lg:py-14 xl:gap-x-16">
         <div
           data-motion-hero-copy
-          className="flex max-w-[720px] flex-col gap-4 pt-7 pb-7 md:col-start-1 md:row-start-1 md:gap-6 md:self-center md:py-0"
+          className="relative flex max-w-[720px] flex-col gap-4 pb-6 max-md:-mt-[92px] md:col-start-1 md:row-start-1 md:gap-6 md:self-center md:py-0"
         >
-          <Eyebrow bar className="hero-rise text-on-dark-muted max-md:text-[11px] max-md:tracking-[0.2em] max-md:[&>span]:w-5">
+          <Eyebrow bar className="hero-rise text-on-dark-muted max-md:hidden">
             Astaad Sports · Cricket equipment
           </Eyebrow>
-          <h1 className="hero-rise [--hero-delay:0.08s] type-display text-[length:min(62px,(100vw_-_32px)/5.8)] leading-[0.9] tracking-[-0.02em] sm:text-[88px] sm:leading-[0.88] sm:tracking-[-0.03em] md:text-[64px] lg:text-[88px] xl:text-[112px] min-[1440px]:text-[124px]">
+          <h1 className="hero-rise [--hero-delay:0.08s] type-display text-[length:min(56px,(100vw_-_32px)/9.3)] leading-[0.95] tracking-[-0.02em] md:text-[64px] md:leading-[0.88] md:tracking-[-0.03em] lg:text-[88px] xl:text-[112px] min-[1440px]:text-[124px]">
             Built for
             <br />
             <span className="text-brand-yellow">Bigger innings</span>
           </h1>
-          <p className="hero-rise [--hero-delay:0.18s] max-w-[300px] text-base leading-6 text-on-dark-muted md:mt-2 md:max-w-[520px] md:text-xl md:leading-[30px]">
+          <p className="hero-rise [--hero-delay:0.18s] max-w-[300px] text-base leading-6 text-on-dark-muted max-md:hidden md:mt-2 md:max-w-[520px] md:text-xl md:leading-[30px]">
             Premium cricket equipment for players who never settle.
           </p>
-          <div className="hero-rise [--hero-delay:0.28s] mt-1 flex flex-wrap items-center gap-2.5 md:mt-3 md:gap-4">
+          <div className="hero-rise [--hero-delay:0.28s] flex flex-wrap items-center gap-2.5 md:mt-3 md:gap-4">
             <Button
               size="lg"
               render={<Link href="/shop/bats" />}
@@ -60,9 +61,18 @@ export function HomeHero() {
             <Button
               size="lg"
               variant="secondary"
+              render={<Link href="/shop" />}
+              nativeButton={false}
+              className="h-13 flex-1 rounded-xs border border-border-on-dark px-4 text-[15px] text-on-dark hover:border-on-dark hover:bg-transparent md:hidden"
+            >
+              Shop All Gear
+            </Button>
+            <Button
+              size="lg"
+              variant="secondary"
               render={<Link href="/#collection" />}
               nativeButton={false}
-              className="h-13 flex-1 rounded-xs border border-border-on-dark px-4 text-[15px] text-on-dark hover:border-on-dark hover:bg-transparent md:h-14 md:flex-none md:px-8"
+              className="hidden h-14 rounded-xs border border-border-on-dark px-8 text-[15px] text-on-dark hover:border-on-dark hover:bg-transparent md:inline-flex"
             >
               Explore Collection
             </Button>
@@ -82,11 +92,10 @@ export function HomeHero() {
         </ul>
 
         {/* The poster, with its own embers glowing out from behind it and the yellow ring.
-            It is cut to 3:4, from the title to the players' feet, so on phones the headline
-            starts higher up. Up to 440px wide it runs edge to edge; from there it keeps
-            that width. From md it is as wide as the headline and the two buttons beside it
+            It is cut to 3:4, from the title to the players' feet; phones show the top of it,
+            edge to edge, fading to black behind the headline. From md it is as wide as the headline and the two buttons beside it
             allow. */}
-        <div className="hero-poster relative isolate -mx-4 flex justify-center max-md:order-first min-[441px]:max-md:mt-6 md:col-start-2 md:row-start-1 md:mx-0 md:self-center xl:row-span-2">
+        <div className="hero-poster relative isolate -mx-4 flex justify-center max-md:order-first max-md:h-[min(100vw,440px)] max-md:overflow-hidden md:col-start-2 md:row-start-1 md:mx-0 md:self-center xl:row-span-2">
           <div
             aria-hidden="true"
             data-motion-glow
@@ -103,8 +112,12 @@ export function HomeHero() {
             width={POSTER.width}
             height={POSTER.height}
             preload
-            sizes="(min-width: 1280px) 440px, (min-width: 1024px) 400px, (min-width: 768px) 280px, min(100vw, 440px)"
-            className="h-auto w-full max-w-[440px] min-[441px]:rounded-xs min-[441px]:shadow-[0_40px_80px_rgba(0,0,0,0.65)] min-[441px]:ring-1 min-[441px]:ring-white/10 md:w-[280px] lg:w-[400px] xl:w-[440px]"
+            sizes="(min-width: 1280px) 440px, (min-width: 1024px) 400px, (min-width: 768px) 280px, 100vw"
+            className="h-auto w-full max-md:h-full max-md:object-cover max-md:object-top md:w-[280px] md:rounded-xs md:shadow-[0_40px_80px_rgba(0,0,0,0.65)] md:ring-1 md:ring-white/10 lg:w-[400px] xl:w-[440px]"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 bottom-0 h-[170px] bg-[linear-gradient(180deg,rgba(14,14,14,0)_0%,rgba(14,14,14,0.82)_48%,#0e0e0e_100%)] md:hidden"
           />
         </div>
       </div>

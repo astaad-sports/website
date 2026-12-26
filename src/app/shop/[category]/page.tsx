@@ -7,6 +7,7 @@ import { CategoryHero } from "@/components/storefront/category-hero";
 import { CompleteYourKit } from "@/components/storefront/complete-your-kit";
 import { FinalCta } from "@/components/storefront/final-cta";
 import { kitTilesForBat, kitTilesForGear } from "@/components/storefront/kit-tiles";
+import { MobileTabBar } from "@/components/storefront/mobile-tab-bar";
 import { SiteFooter } from "@/components/storefront/site-footer";
 import { SiteHeader } from "@/components/storefront/site-header";
 import { PRODUCT_TRUST, TrustStrip } from "@/components/storefront/trust-strip";
@@ -83,7 +84,7 @@ export default async function CategoryPage({ params }: PageProps<"/shop/[categor
   return (
     <>
       <CategoryTrail name={category.name} href={category.href} parent={SHOP} />
-      <SiteHeader activeHref={category.href} />
+      <SiteHeader sticky activeHref={category.href} />
       <main className="flex-1">
         <CategoryHero
           category={category}
@@ -93,12 +94,13 @@ export default async function CategoryPage({ params }: PageProps<"/shop/[categor
           imageAlt={categoryAlt(category)}
         />
         <CategoryGrid products={products} categoryName={category.name} />
-        <TrustStrip items={PRODUCT_TRUST} tone="sunken" />
+        <TrustStrip items={PRODUCT_TRUST} tone="sunken" className="max-md:hidden" />
         <CompleteYourKit
           eyebrow={`Pairs with your ${category.name.toLowerCase()}`}
           items={kitTilesForGear(catalogue, slug)}
         />
         <FinalCta
+          compact
           label="Shop Astaad"
           title="Ready for your"
           highlight="bigger innings?"
@@ -107,6 +109,7 @@ export default async function CategoryPage({ params }: PageProps<"/shop/[categor
         />
       </main>
       <SiteFooter />
+      <MobileTabBar chatPhone={settings.supportPhone} />
     </>
   );
 }
@@ -120,7 +123,7 @@ async function BatRangePage({ range }: { range: BatRange }) {
   return (
     <>
       <CategoryTrail name={range.name} href={range.href} parent={{ name: "Bats", path: batsCategory.href }} />
-      <SiteHeader activeHref={batsCategory.href} />
+      <SiteHeader sticky activeHref={batsCategory.href} />
       <main className="flex-1">
         <CategoryHero
           category={{ name: range.name, tagline: range.tagline, image: range.image, tile: DIAGONAL_BAT_TILE }}
@@ -132,9 +135,10 @@ async function BatRangePage({ range }: { range: BatRange }) {
           imageAlt={categoryAlt(range)}
         />
         <BatGrid bats={bats} noun={range.noun} />
-        <TrustStrip items={PRODUCT_TRUST} tone="sunken" />
+        <TrustStrip items={PRODUCT_TRUST} tone="sunken" className="max-md:hidden" />
         <CompleteYourKit eyebrow="Pairs with your bat" items={kitTilesForBat(catalogue)} />
         <FinalCta
+          compact
           label="Shop Astaad"
           title="Ready for your"
           highlight="bigger innings?"
@@ -143,6 +147,7 @@ async function BatRangePage({ range }: { range: BatRange }) {
         />
       </main>
       <SiteFooter />
+      <MobileTabBar chatPhone={settings.supportPhone} />
     </>
   );
 }
@@ -155,7 +160,7 @@ async function BatsPage({ category }: { category: StoreCategory }) {
   return (
     <>
       <CategoryTrail name={category.name} href={category.href} parent={SHOP} />
-      <SiteHeader activeHref={category.href} />
+      <SiteHeader sticky activeHref={category.href} />
       <main className="flex-1">
         <CategoryHero
           category={category}
@@ -165,9 +170,10 @@ async function BatsPage({ category }: { category: StoreCategory }) {
           imageAlt={categoryAlt(category)}
         />
         <BatGrid bats={bats} noun="bats" ranges />
-        <TrustStrip items={PRODUCT_TRUST} tone="sunken" />
+        <TrustStrip items={PRODUCT_TRUST} tone="sunken" className="max-md:hidden" />
         <CompleteYourKit eyebrow="Pairs with your bat" items={kitTilesForBat(catalogue)} />
         <FinalCta
+          compact
           label="Shop Astaad"
           title="Ready for your"
           highlight="bigger innings?"
@@ -176,6 +182,7 @@ async function BatsPage({ category }: { category: StoreCategory }) {
         />
       </main>
       <SiteFooter />
+      <MobileTabBar chatPhone={settings.supportPhone} />
     </>
   );
 }

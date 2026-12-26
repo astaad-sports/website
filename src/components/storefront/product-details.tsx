@@ -88,17 +88,17 @@ export function ProductDetails({ bat }: { bat: StoreBat }) {
   return (
     <section
       aria-labelledby="details-title"
-      className="site-shell flex flex-col gap-8 pt-16 pb-16 md:pt-20 lg:flex-row lg:gap-16 xl:h-[720px] xl:pb-0"
+      className="site-shell flex flex-col gap-8 pt-16 pb-16 max-md:gap-4 max-md:py-10 md:pt-20 lg:flex-row lg:gap-16 xl:h-[720px] xl:pb-0"
     >
       <div className="flex w-full flex-col gap-3 lg:w-[340px] lg:shrink-0">
-        <Eyebrow>Specifications</Eyebrow>
+        <Eyebrow className="max-md:hidden">Specifications</Eyebrow>
         <h2
           id="details-title"
-          className="text-[32px] leading-9 font-bold tracking-[-0.03em] md:text-[40px] md:leading-[44px]"
+          className="text-2xl leading-[30px] font-bold tracking-[-0.02em] md:tracking-[-0.03em] md:text-[40px] md:leading-[44px]"
         >
           Product details
         </h2>
-        <p className="text-[15px] leading-[22px] text-ink-muted">
+        <p className="text-[15px] leading-[22px] text-ink-muted max-md:hidden">
           Everything about the {bat.name}, in the order players ask.
         </p>
       </div>
@@ -109,7 +109,7 @@ export function ProductDetails({ bat }: { bat: StoreBat }) {
       >
         {rows.map((row) => (
           <AccordionItem key={row.id} value={row.id} className="border-t border-border not-last:border-b-0">
-            <AccordionTrigger className="h-16 items-center rounded-none border-0 py-0 text-[17px] leading-6 font-semibold hover:no-underline focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus **:data-[slot=accordion-trigger-icon]:size-5 **:data-[slot=accordion-trigger-icon]:text-foreground">
+            <AccordionTrigger className="h-16 items-center max-md:h-14 max-md:text-base rounded-none border-0 py-0 text-[17px] leading-6 font-semibold hover:no-underline focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus **:data-[slot=accordion-trigger-icon]:size-5 **:data-[slot=accordion-trigger-icon]:text-foreground">
               {row.title}
             </AccordionTrigger>
             <AccordionContent className="max-w-[640px] pb-5 text-[15px] leading-[22px] text-ink-muted">

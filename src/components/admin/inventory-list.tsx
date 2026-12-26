@@ -2,6 +2,7 @@
 
 import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
+import { Search } from "lucide-react";
 
 import type { VariantStock } from "@/db/schema";
 import { saveStock, saveStocks, type ProductActionState } from "@/lib/products/admin-actions";
@@ -12,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { editorHref, ErrorLine, hasVariants, listStatus, ProductThumb, variantsOut, type ProductListItem } from "./product-row";
 import { safeAction } from "./safe-action";
 import { StockLabel } from "./stock-label";
-import { BUTTON_PRIMARY } from "./styles";
+import { BUTTON_PRIMARY, BUTTON_SECONDARY, CHIP, CHIP_OFF, CHIP_ON, SEARCH_FIELD } from "./styles";
 import { Toast } from "./toast";
 import { countFields, fieldCounts, StockFields, type CountFields } from "./variant-stock";
 
@@ -75,7 +76,7 @@ function StatusLine({ item, counts, changed }: { item: ProductListItem; counts: 
       ) : (
         item.stock === null && <span className={note}>· Stock not set</span>
       )}
-      {out && <span className={note}>· None left: {out}</span>}
+      {out && <span className={cn(note, "basis-full")}>None left: {out}</span>}
     </span>
   );
 }
@@ -112,7 +113,8 @@ function StockForm({ item, place, control, children }: { item: ProductListItem; 
       placeholder="–"
       invalid={Boolean(control.error)}
       describedBy={control.error ? errorId : undefined}
-      className="w-full max-w-64"
+      // On phones a column of steppers runs to the right edge, under the thumb.
+      className="w-full lg:max-w-64"
     />
   );
   const save = control.changed && (
@@ -159,6 +161,15 @@ function StockForm({ item, place, control, children }: { item: ProductListItem; 
   );
 }
 
+type InventoryFilter = "all" | "out" | "low" | "unset";
+
+const FILTERS: { id: InventoryFilter; label: string; matches: (item: ProductListItem) => boolean }[] = [
+  { id: "all", label: "All", matches: () => true },
+  { id: "out", label: "Out of stock", matches: (item) => listStatus(item) === "out" },
+  { id: "low", label: "Low stock", matches: (item) => listStatus(item) === "low" },
+  { id: "unset", label: "Not counted", matches: (item) => item.stock === null },
+];
+
 const TH = "h-10 bg-surface-sunken px-3 text-left text-xs leading-4 font-semibold tracking-[0.08em] text-ink-muted uppercase";
 const TD = "h-16 border-b border-border px-3 text-sm leading-5";
 
@@ -167,7 +178,8 @@ const TD = "h-16 border-b border-border px-3 text-sm leading-5";
  * row has its own stepper (one for each size and hand of a product sold in
  * several) and a Save that appears once a count changes;
  * with several changes, "Save all changes" saves them together. Rows keep
- * the order they opened in, so a saved row never jumps away.
+ * the order they opened in, so a saved row never jumps away. Search and the
+ * stock filters narrow the list; a row with an unsaved count always shows.
  */
 export function InventoryList({ items, empty }: { items: ProductListItem[]; empty: ReactNode }) {
   const [order] = useState(() => items.map((item) => item.id));
@@ -250,17 +262,88 @@ export function InventoryList({ items, empty }: { items: ProductListItem[]; empt
     onSave: () => save(item),
   });
 
+  // The products a filter held when it was chosen, so restocking one doesn't pull its row away.
+  const [filter, setFilter] = useState<{ id: InventoryFilter; held: string[] }>({ id: "all", held: [] });
+  const [search, setSearch] = useState("");
+  const needle = search.trim().toLowerCase();
+  const visible = rows.filter(
+    (item) =>
+      isChanged(item) ||
+      ((filter.id === "all" || filter.held.includes(item.id)) &&
+        (needle === "" || [item.name, item.sku, item.detail].some((value) => value?.toLowerCase().includes(needle))))
+  );
+
+  function choose(id: InventoryFilter) {
+    const entry = FILTERS.find((option) => option.id === id)!;
+    setFilter({ id, held: rows.filter(entry.matches).map((item) => item.id) });
+  }
+
   if (rows.length === 0) return empty;
 
   return (
     <>
-      <ul aria-label="Stock by product" className="flex flex-col border-t border-border lg:hidden">
-        {rows.map((item) => {
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-4">
+        <label className="relative block lg:w-80 lg:shrink-0">
+          <span className="sr-only">Search stock by product name, SKU or grade</span>
+          <Search className="pointer-events-none absolute top-3 left-3 size-5 text-ink-muted" strokeWidth={1.5} aria-hidden="true" />
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search products…"
+            className={SEARCH_FIELD}
+          />
+        </label>
+        <div
+          role="group"
+          aria-label="Filter by stock"
+          className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:px-0 [&::-webkit-scrollbar]:hidden"
+        >
+          {FILTERS.map((entry) => {
+            const on = entry.id === filter.id;
+            const count = rows.filter(entry.matches).length;
+            if (count === 0 && !on) return null;
+            return (
+              <button
+                key={entry.id}
+                type="button"
+                aria-pressed={on}
+                onClick={() => choose(entry.id)}
+                className={cn(CHIP, "cursor-pointer", on ? CHIP_ON : CHIP_OFF)}
+              >
+                {entry.label}
+                <span className={cn("font-medium tabular-nums", on ? "text-on-yellow" : "text-ink-muted")}>{count}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {visible.length === 0 && (
+        <div className="flex flex-col items-center gap-2 px-4 py-12 text-center">
+          <p className="text-base leading-[22px] font-semibold break-words">
+            {needle ? `No products match “${search.trim()}”` : "Nothing here now"}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setSearch("");
+              choose("all");
+            }}
+            className={cn(BUTTON_SECONDARY, "mt-2")}
+          >
+            Show all products
+          </button>
+        </div>
+      )}
+
+      <ul aria-label="Stock by product" className={cn("flex flex-col border-t border-border lg:hidden", visible.length === 0 && "hidden")}>
+        {visible.map((item) => {
           const control = controlFor(item);
           return (
             <li key={item.id} className="border-b border-border">
               <StockForm item={item} place="list" control={control}>
-                <Link href={editorHref(item)} className="flex min-w-0 flex-1 flex-col gap-1 rounded-sm">
+                <Link href={editorHref(item)} className="flex min-h-11 min-w-0 flex-1 flex-col justify-center gap-1 rounded-sm">
                   <span className="truncate text-[15px] leading-[22px] font-semibold">{item.name}</span>
                   <StatusLine item={item} counts={fieldCounts(item, control.fields)} changed={control.changed} />
                 </Link>
@@ -270,7 +353,7 @@ export function InventoryList({ items, empty }: { items: ProductListItem[]; empt
         })}
       </ul>
 
-      <table className="hidden w-full border-collapse lg:table">
+      <table className={cn("hidden w-full border-collapse", visible.length > 0 && "lg:table")}>
         <thead>
           <tr>
             <th scope="col" className={TH}>
@@ -285,7 +368,7 @@ export function InventoryList({ items, empty }: { items: ProductListItem[]; empt
           </tr>
         </thead>
         <tbody>
-          {rows.map((item) => {
+          {visible.map((item) => {
             const control = controlFor(item);
             return (
               <tr key={item.id} className="transition-colors hover:bg-surface-sunken/60">

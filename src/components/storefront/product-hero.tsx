@@ -10,6 +10,8 @@ import { standardBatConfig, type StoreBat } from "@/lib/products/model";
 import { findVariant, otherPrices, startingVariant, variantSoldOut } from "@/lib/products/variants";
 import type { PublicReview } from "@/lib/reviews/model";
 
+import { ChatLine } from "./chat-line";
+import { ProductCoupon } from "./coupon-ticket";
 import type { DeliveryTerms } from "./delivery";
 import { Eyebrow } from "./eyebrow";
 import { OfferNote } from "./offer-note";
@@ -24,7 +26,7 @@ import { WishlistButton } from "./wishlist-button";
 /**
  * The product hero: the gallery on the left; the wishlist heart, name, rating
  * (from the bat's own published reviews), stock, price (with any running
- * offer), delivery promises and actions on the right. From xl it is 760px
+ * offer), any coupon it takes, delivery promises and actions on the right. From xl it is 760px
  * tall, growing when an offer or a dispatch time needs the room. With `size`
  * (from the address, see sizeInAddress), the price and the cart and buy
  * buttons are that size's.
@@ -34,11 +36,14 @@ export function ProductHero({
   delivery,
   reviews,
   size,
+  chatPhone,
 }: {
   bat: StoreBat;
   delivery: DeliveryTerms;
   reviews: PublicReview[];
   size?: string;
+  /** The support mobile, for the phone's WhatsApp line. */
+  chatPhone: string | null;
 }) {
   const highlights = [
     { icon: Leaf, label: bat.grade },
@@ -70,22 +75,25 @@ export function ProductHero({
   return (
     <section aria-labelledby="pdp-title" className="grid grid-cols-1 lg:grid-cols-[54%_1fr] xl:min-h-[760px]">
       <ProductGallery bat={bat} />
-      <div className="flex flex-col gap-[18px] px-4 py-8 md:px-8 md:py-10 xl:py-14 xl:pr-16 xl:pl-14">
-        <div className="flex items-center justify-between gap-3">
-          <Eyebrow bar>Astaad Sports</Eyebrow>
+      <div className="relative flex flex-col gap-[18px] px-4 pt-6 pb-8 max-md:gap-4 md:px-8 md:py-10 xl:py-14 xl:pr-16 xl:pl-14">
+        {/* On phones the heart sits beside the name, in the corner. */}
+        <div className="flex items-center justify-between gap-3 max-md:absolute max-md:top-7 max-md:right-4">
+          <Eyebrow bar className="max-md:hidden">
+            Astaad Sports
+          </Eyebrow>
           <WishlistButton productId={bat.id} name={bat.name} className="-my-3 -mr-2.5 shrink-0" />
         </div>
         {/* A container, so the title can size to its column: "Godfather" is
             about 6.44em wide, and at 72px it pushed the column past a 1024px
             screen. With room to spare the title keeps its size. */}
-        <div className="@container flex flex-col gap-1.5">
+        <div className="@container flex flex-col gap-1.5 max-md:pr-12">
           <h1
             id="pdp-title"
             className="type-display text-[length:min(48px,100cqw/6.5)] leading-[0.92] tracking-[-0.03em] md:text-[length:min(72px,100cqw/6.5)]"
           >
             {bat.name}
           </h1>
-          <p className="text-lg leading-[26px] text-ink-muted">{bat.grade} Cricket Bat</p>
+          <p className="text-lg leading-[26px] text-ink-muted max-md:text-base max-md:leading-6">{bat.grade} Cricket Bat</p>
         </div>
         <div className="flex flex-wrap items-center gap-4 text-sm leading-5">
           {reviews.length > 0 && (
@@ -96,9 +104,9 @@ export function ProductHero({
           )}
           <StockStatus product={bat} />
         </div>
-        <div className="flex flex-col gap-1 border-y border-border py-4">
+        <div className="flex flex-col gap-1 border-border max-md:border-t max-md:pt-4 md:border-y md:py-4">
           <div className="flex flex-wrap items-center gap-3.5">
-            <CountUp value={shown.price} className="text-[40px] leading-[44px] font-bold tracking-[-0.02em]" />
+            <CountUp value={shown.price} className="text-[34px] leading-10 font-bold tracking-[-0.02em] md:text-[40px] md:leading-[44px]" />
             {discounted && (
               <>
                 <StruckPrice play="load" className="text-lg leading-6">
@@ -125,12 +133,13 @@ export function ProductHero({
               {others.map((variant, index) => (
                 <span key={variant.key}>
                   {index > 0 && " · "}
-                  {variant.sizeLabel} <span className="font-semibold text-foreground">{formatPrice(variant.price)}</span>
+                  {variant.sizeLabel} <span className="font-semibold whitespace-nowrap text-foreground">{formatPrice(variant.price)}</span>
                 </span>
               ))}
             </span>
           )}
         </div>
+        <ProductCoupon product={{ id: bat.id, category: "bats", price: shown.price, regularPrice: shown.regularPrice }} />
         <ProductPromises delivery={delivery} />
         <div className="mt-1 flex flex-col gap-2.5">
           <Button
@@ -149,7 +158,8 @@ export function ProductHero({
           )}
           <BuyButtons item={standardItem} productName={`Astaad ${bat.name}`} soldOut={standardSoldOut} quiet />
         </div>
-        <ul aria-label="Highlights" className="mt-2 grid grid-cols-2 gap-x-6 gap-y-3">
+        <ChatLine phone={chatPhone} question="Not sure which size or weight?" />
+        <ul aria-label="Highlights" className="mt-2 grid grid-cols-2 gap-x-6 gap-y-3 max-md:hidden">
           {highlights.map((item) => (
             <li key={item.label} className="flex items-center gap-3 text-sm leading-5 font-semibold">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-xs bg-surface-sunken">

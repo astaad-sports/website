@@ -70,7 +70,7 @@ export function BuyButtons({
   className?: string;
 }) {
   return (
-    <div className={cn("@container", className)}>
+    <div data-buy-buttons className={cn("@container", className)}>
       {/* `relative` keeps Add to cart's hidden status line inside the row. */}
       <div className={cn("relative grid gap-2", !soldOut && "@[19rem]:grid-cols-2 @[19rem]:gap-2.5")}>
         <AddToCartButton

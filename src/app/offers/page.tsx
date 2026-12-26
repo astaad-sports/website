@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { CopyCode } from "@/components/storefront/copy-code";
+import { CouponTicket } from "@/components/storefront/coupon-ticket";
 import { Eyebrow } from "@/components/storefront/eyebrow";
 import { FlipCountdown, OfferCountdown } from "@/components/storefront/offer-countdown";
 import { OfferProducts } from "@/components/storefront/offer-products";
@@ -15,6 +16,7 @@ import { PRODUCT_TRUST, TrustStrip } from "@/components/storefront/trust-strip";
 import { getStoreCatalogue } from "@/lib/products/catalogue";
 import { announcedProducts, batsByRange, type StoreAnnouncement, type StoreCatalogue } from "@/lib/products/model";
 import { pageMetadata } from "@/lib/seo/metadata";
+import { getStoreSettings } from "@/lib/settings/store";
 
 const DESCRIPTION =
   "Astaad Sports offers running now: cricket bats and gear at sale prices, and coupon codes, for a limited time.";
@@ -40,9 +42,9 @@ function OffersHero({ offer, count }: { offer: StoreAnnouncement; count: number 
         aria-hidden="true"
         className="pointer-events-none absolute -top-40 -right-40 size-[520px] rounded-full bg-[radial-gradient(circle,rgba(254,197,2,0.20)_0%,rgba(254,197,2,0)_66%)]"
       />
-      <div className="site-shell relative flex flex-col gap-10 py-12 md:py-16 lg:flex-row lg:items-end lg:justify-between lg:gap-16 lg:py-20">
+      <div className="site-shell relative flex flex-col gap-7 py-8 md:gap-10 md:py-16 lg:flex-row lg:items-end lg:justify-between lg:gap-16 lg:py-20">
         <div className="flex max-w-[640px] flex-col gap-5">
-          <Eyebrow bar className="text-on-dark-muted">
+          <Eyebrow bar className="text-on-dark-muted max-md:hidden">
             <Link href="/" className="transition-colors hover:text-brand-yellow">
               Home
             </Link>
@@ -59,16 +61,24 @@ function OffersHero({ offer, count }: { offer: StoreAnnouncement; count: number 
           </h1>
           <p className="type-body text-on-dark-muted">
             {offer.code
-              ? `Use code ${offer.code} in your cart before the clock runs out.`
+              ? "Tap the ticket to copy the code. We save it to your cart too."
               : "Prices are already lowered, no code needed."}
             {count > 1 && ` ${count - 1} more ${count === 2 ? "offer" : "offers"} below.`}
           </p>
-          <div className="flex flex-wrap items-center gap-3">
-            {offer.code && <CopyCode code={offer.code} tone="dark" size="lg" />}
+          <div className="flex flex-col items-start gap-4">
+            {offer.code && (
+              <CouponTicket
+                offer={{ code: offer.code, percentOff: offer.percentOff }}
+                detail={`On ${offer.covers}`}
+                tone="dark"
+                size="lg"
+                className="max-w-[480px]"
+              />
+            )}
             <Button
               render={<a href={`#offer-${offer.id}`} />}
               nativeButton={false}
-              className="h-12 rounded-xs px-5 text-sm font-bold tracking-[0.04em] uppercase"
+              className="h-12 max-md:w-full rounded-xs px-5 text-sm font-bold tracking-[0.04em] uppercase"
             >
               Shop the offer
               <ArrowRight className="size-4" strokeWidth={2} aria-hidden="true" />
@@ -102,23 +112,25 @@ function NoOffers() {
   );
 }
 
-/** One offer: its headline, time left, code, and the products it covers. */
-function OfferSection({ offer, catalogue }: { offer: StoreAnnouncement; catalogue: StoreCatalogue }) {
+/** One offer: its headline, time left, code, and the products it covers. The `only` one has said all but the last at the top. */
+function OfferSection({ offer, catalogue, only }: { offer: StoreAnnouncement; catalogue: StoreCatalogue; only: boolean }) {
   const products = coveredProducts(catalogue, offer);
   const titleId = `offer-${offer.id}-title`;
   return (
     <section
       id={`offer-${offer.id}`}
       aria-labelledby={titleId}
-      className="site-shell flex scroll-mt-20 flex-col gap-8 py-14 md:py-20"
+      className="site-shell flex scroll-mt-20 flex-col gap-8 py-14 max-md:gap-5 max-md:py-10 md:py-20"
     >
       <SectionHeading
         id={titleId}
         eyebrow={offer.name}
         eyebrowBar
-        title={offer.ownHeadline ?? `${offer.percentOff}% off ${offer.covers}`}
+        title={only ? "Shop the offer" : (offer.ownHeadline ?? `${offer.percentOff}% off ${offer.covers}`)}
         compact
+        plainOnPhones={only}
         aside={
+          only ? undefined : (
           <div className="flex flex-wrap items-center gap-3 text-sm font-semibold">
             <OfferCountdown
               endsAt={offer.endsAt}
@@ -126,16 +138,17 @@ function OfferSection({ offer, catalogue }: { offer: StoreAnnouncement; catalogu
             />
             {offer.code ? <CopyCode code={offer.code} /> : <span className="text-ink-muted">No code needed</span>}
           </div>
+          )
         }
       />
       {offer.code && (
-        <p className="type-body-sm -mt-2 text-ink-muted">
+        <p className="type-body-sm text-ink-muted md:-mt-2">
           Prices here are before the code. Enter {offer.code} in your cart and {offer.percentOff}% comes off them, unless a
           bigger offer already has.
         </p>
       )}
       {products.length > 0 ? (
-        <OfferProducts products={products} />
+        <OfferProducts products={products} withCode={Boolean(offer.code)} />
       ) : (
         <p className="type-body text-ink-muted">Everything this offer covers has sold out.</p>
       )}
@@ -145,7 +158,7 @@ function OfferSection({ offer, catalogue }: { offer: StoreAnnouncement; catalogu
 
 /** Every announced offer running now, the biggest first, with the products each one covers. */
 export default async function OffersPage() {
-  const catalogue = await getStoreCatalogue();
+  const [catalogue, settings] = await Promise.all([getStoreCatalogue(), getStoreSettings()]);
   const offers = catalogue.announcements;
 
   return (
@@ -159,15 +172,15 @@ export default async function OffersPage() {
             <OffersHero offer={offers[0]} count={offers.length} />
             <div className="divide-y divide-border">
               {offers.map((offer) => (
-                <OfferSection key={offer.id} offer={offer} catalogue={catalogue} />
+                <OfferSection key={offer.id} offer={offer} catalogue={catalogue} only={offers.length === 1} />
               ))}
             </div>
           </>
         )}
-        <TrustStrip items={PRODUCT_TRUST} tone="sunken" />
+        <TrustStrip items={PRODUCT_TRUST} tone="sunken" className="max-md:hidden" />
       </main>
       <SiteFooter />
-      <MobileTabBar />
+      <MobileTabBar chatPhone={settings.supportPhone} />
     </>
   );
 }

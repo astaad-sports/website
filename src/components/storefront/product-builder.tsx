@@ -6,6 +6,7 @@ import { ArrowRight, Lock, Pin, RotateCcw, Truck } from "lucide-react";
 import { Radio as RadioPrimitive } from "@base-ui/react/radio";
 
 import { BuyButtons } from "@/components/cart/buy-buttons";
+import { StickyBuyBar } from "@/components/cart/sticky-buy-bar";
 import { CountUp } from "@/components/motion/count-up";
 import { Input } from "@/components/ui/input";
 import { RadioGroup } from "@/components/ui/radio-group";
@@ -38,6 +39,7 @@ import { cn } from "@/lib/utils";
 
 import { CHOICE_CARD, ChoiceButtons, FreeChip, HandleGlyph, OptionGroup, useBatConfig, YesNo } from "./bat-options";
 import { BladeEngraving, EngravingSwatch } from "./blade-engraving";
+import { CodePrice } from "./coupon-ticket";
 import { deliveryShort } from "./delivery";
 import { Eyebrow } from "./eyebrow";
 import { OfferNote } from "./offer-note";
@@ -158,11 +160,11 @@ function SizeSection({
     <section
       id="build"
       aria-labelledby="size-title"
-      className="site-shell flex flex-col gap-10 pt-16 pb-16 md:pt-[72px] lg:flex-row lg:items-start lg:gap-12"
+      className="site-shell flex flex-col gap-10 pt-16 pb-16 max-md:gap-5 max-md:py-10 md:pt-[72px] lg:flex-row lg:items-start lg:gap-12"
     >
-      <div className="flex w-full flex-col gap-5 lg:w-[340px] lg:shrink-0">
-        <Eyebrow>Standard build</Eyebrow>
-        <h2 id="size-title" className="type-display text-[40px] leading-[0.95] tracking-[-0.02em] md:text-[48px]">
+      <div className="flex w-full flex-col gap-5 max-md:gap-2.5 lg:w-[340px] lg:shrink-0">
+        <Eyebrow className="max-md:hidden">Standard build</Eyebrow>
+        <h2 id="size-title" className="type-display text-[32px] leading-none tracking-[-0.02em] md:text-[48px] md:leading-[0.95]">
           {bat.sizes.length === 1 ? "Your size" : "Choose your size"}
         </h2>
         {advice && <p className="text-[15px] leading-[22px] text-ink-muted">{advice}</p>}
@@ -213,6 +215,7 @@ function StandardBuy({ bat, size, item, soldOut }: { bat: StoreBat; size: StoreV
           )}
         </div>
         {bat.offer && <OfferNote offer={bat.offer} />}
+        <CodePrice product={{ id: bat.id, category: "bats", price: size.price, regularPrice: size.regularPrice }} />
       </div>
       <BuyButtons item={item} productName={`Astaad ${bat.name}`} soldOut={soldOut} />
     </div>
@@ -253,14 +256,26 @@ export function ProductBuilder({
     onWeightChange(code, startingWeight(custom, code, config.weight));
   };
 
+  const buyBar = (
+    <StickyBuyBar
+      item={item}
+      product={{ id: bat.id, category: "bats", price: size.price, regularPrice: size.regularPrice }}
+      productName={`Astaad ${bat.name}`}
+      soldOut={soldOut}
+    />
+  );
+
   if (!custom.enabled) {
     return (
-      <SizeSection
-        bat={bat}
-        selected={size}
-        onChange={onSizeChange}
-        buy={<StandardBuy bat={bat} size={size} item={item} soldOut={soldOut} />}
-      />
+      <>
+        <SizeSection
+          bat={bat}
+          selected={size}
+          onChange={onSizeChange}
+          buy={<StandardBuy bat={bat} size={size} item={item} soldOut={soldOut} />}
+        />
+        {buyBar}
+      </>
     );
   }
 
@@ -280,14 +295,16 @@ export function ProductBuilder({
 
   return (
     <section id="build" aria-labelledby="build-title" className="bg-surface-sunken">
-      <div className="site-shell flex flex-col gap-10 pt-16 pb-16 md:pt-20">
+      <div className="site-shell flex flex-col gap-10 pt-16 pb-16 max-md:gap-6 max-md:py-10 md:pt-20">
         <SectionHeading
           id="build-title"
           face="display"
+          compact
+          plainOnPhones
           eyebrow="Customize · English Willow only"
           title="Build your bat"
           aside={
-            <p className="max-w-[420px] text-base leading-6 text-ink-muted md:text-right">
+            <p className="max-w-[420px] text-base leading-6 text-ink-muted max-md:text-[15px] max-md:leading-[22px] md:text-right">
               Configure your {bat.name} exactly the way you want it.{freeExtrasNote(custom)}
             </p>
           }
@@ -295,17 +312,17 @@ export function ProductBuilder({
 
         <div className="grid gap-6 xl:grid-cols-[400px_minmax(0,1fr)_336px] xl:items-start">
           {/* Live preview: the bat's main photo, with the engraving cut into the lower blade */}
-          <div className="relative h-[560px] overflow-hidden rounded-xs bg-surface-dark text-on-dark xl:h-[780px]">
+          <div className="relative h-[400px] overflow-hidden rounded-xs bg-surface-dark text-on-dark md:h-[560px] xl:h-[780px]">
             <div
               aria-hidden="true"
               className="absolute top-40 left-1/2 size-[300px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(254,197,2,0.2)_0%,rgba(254,197,2,0)_66%)]"
             />
-            <span className="absolute top-6 left-6 inline-flex items-center gap-2 text-[11px] leading-[14px] font-semibold tracking-[0.2em] text-on-dark-subtle uppercase">
+            <span className="absolute top-4 left-4 inline-flex md:top-6 md:left-6 items-center gap-2 text-[11px] leading-[14px] font-semibold tracking-[0.2em] text-on-dark-subtle uppercase">
               <span aria-hidden="true" className="block size-2 rounded-full bg-success" />
               Live preview
             </span>
             {/* The face is centred and fills the height, so the blade sits the same way for every bat. */}
-            <div className="relative mx-auto mt-14 h-[360px] w-[142px] [container-type:size] xl:mt-[70px] xl:h-[482px] xl:w-[190px]">
+            <div className="relative mx-auto mt-6 h-[354px] w-[140px] md:mt-14 md:h-[360px] md:w-[142px] [container-type:size] xl:mt-[70px] xl:h-[482px] xl:w-[190px]">
               <Image
                 src={bat.faceImage}
                 alt={`${bat.name} preview with your configuration`}
@@ -315,7 +332,8 @@ export function ProductBuilder({
               />
               {custom.engraving && <BladeEngraving text={engraving || "YOUR NAME"} />}
             </div>
-            <dl className="absolute inset-x-6 bottom-6 flex flex-col gap-2.5 text-[13px] leading-[18px]">
+            {/* Phones have the same list in the order summary below. */}
+            <dl className="absolute inset-x-6 bottom-6 flex flex-col gap-2.5 text-[13px] leading-[18px] max-md:hidden">
               {summary
                 .filter(([key]) => ["Weight", "Profile", "Toe", "Handle shape", "Size"].includes(key))
                 .map(([key, value]) => (
@@ -431,7 +449,7 @@ export function ProductBuilder({
               </OptionGroup>
             )}
             {(custom.matchReady || custom.scuffSheet) && (
-              <div className="flex flex-wrap gap-10">
+              <div className="flex flex-wrap gap-10 max-md:grid max-md:grid-cols-2 max-md:items-end max-md:gap-4">
                 {custom.matchReady && (
                   <OptionGroup label="Match ready preparation" hint="Professional knocking — free of cost">
                     <YesNo label="Match ready preparation" value={config.knock} onChange={(value) => update("knock", value)} />
@@ -449,13 +467,13 @@ export function ProductBuilder({
           {/* Live order summary */}
           <aside
             aria-label="Order summary"
-            className="flex flex-col gap-4 rounded-xs bg-surface-dark p-6 text-on-dark xl:sticky xl:top-6"
+            className="flex flex-col gap-4 rounded-xs bg-surface-dark p-6 text-on-dark max-md:p-4 xl:sticky xl:top-6"
           >
             <div className="flex items-center justify-between gap-3">
               <span className="text-[11px] leading-[14px] font-semibold tracking-[0.2em] text-on-dark-subtle uppercase">
                 Your order
               </span>
-              <span className="inline-flex items-center gap-1.5 text-[11px] leading-[14px] font-semibold text-on-dark-subtle">
+              <span className="hidden items-center gap-1.5 text-[11px] leading-[14px] font-semibold text-on-dark-subtle xl:inline-flex">
                 <Pin className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
                 Pinned while you build
               </span>
@@ -496,6 +514,10 @@ export function ProductBuilder({
                 )}
               </div>
               {bat.offer && <OfferNote offer={bat.offer} tone="dark" className="py-0.5" />}
+              <CodePrice
+                product={{ id: bat.id, category: "bats", price: size.price, regularPrice: size.regularPrice }}
+                className="py-0.5 text-brand-yellow"
+              />
               <span className="text-xs leading-4 text-on-dark-subtle">
                 Customization included. No extra cost.
               </span>
@@ -512,6 +534,7 @@ export function ProductBuilder({
           </aside>
         </div>
       </div>
+      {buyBar}
     </section>
   );
 }

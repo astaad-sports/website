@@ -86,7 +86,7 @@ export function BatTurn({ bat, index, onChange }: { bat: StoreBat; index: number
         aria-label={`Astaad ${bat.name}, ${BAT_SIDE_LABELS[views[index].side].toLowerCase()}. Drag or use the arrow keys to turn it.`}
         tabIndex={0}
         className={cn(
-          "absolute inset-x-16 top-10 bottom-16 cursor-grab touch-pan-y touch-pinch-zoom outline-none select-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-yellow md:inset-x-28 md:bottom-24",
+          "absolute inset-x-6 top-5 bottom-[84px] cursor-grab touch-pan-y touch-pinch-zoom outline-none select-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-yellow md:inset-x-28 md:top-10 md:bottom-24",
           dragging && "cursor-grabbing"
         )}
         {...handlers}

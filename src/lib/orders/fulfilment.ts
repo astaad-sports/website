@@ -130,7 +130,7 @@ export function timestampPlan(target: FulfilmentStatus): { stamp: StepTimestamp[
 // ---------------------------------------------------------------------------
 // The orders list
 
-export type OrderFilter = "all" | "pending" | "shipped" | "delivered" | "test";
+export type OrderFilter = "all" | "pending" | "shipped" | "delivered" | "cancelled" | "test";
 
 const PAID_STATUSES: OrderStatus[] = ["paid", "confirmed", "packed", "shipped", "delivered", "cancelled"];
 
@@ -140,6 +140,7 @@ export const ORDER_FILTERS: { id: OrderFilter; label: string; statuses: OrderSta
   { id: "pending", label: "Pending", statuses: ["paid", "confirmed", "packed"] },
   { id: "shipped", label: "Shipped", statuses: ["shipped"] },
   { id: "delivered", label: "Delivered", statuses: ["delivered"] },
+  { id: "cancelled", label: "Cancelled", statuses: ["cancelled"] },
   // Test accounts' orders, in every status. The other filters hold real orders only.
   { id: "test", label: "Test", statuses: PAID_STATUSES },
 ];
@@ -148,6 +149,11 @@ export const ORDER_FILTERS: { id: OrderFilter; label: string; statuses: OrderSta
 export function parseOrderFilter(value: unknown): OrderFilter {
   if (value === "to_ship") return "pending";
   return ORDER_FILTERS.some((filter) => filter.id === value) ? (value as OrderFilter) : "all";
+}
+
+/** How many orders a filter holds, from the count in each status. */
+export function countInFilter(filter: OrderFilter, counts: Partial<Record<OrderStatus, number>>): number {
+  return filterStatuses(filter).reduce((sum, status) => sum + (counts[status] ?? 0), 0);
 }
 
 export function filterStatuses(filter: OrderFilter): OrderStatus[] {

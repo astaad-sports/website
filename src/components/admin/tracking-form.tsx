@@ -171,8 +171,13 @@ export function TrackingForm({
                 Cancel
               </button>
             )}
-            <button type="submit" disabled={saving} className={cn(BUTTON_PRIMARY, "flex-1")}>
-              {saving ? "Saving…" : "Update tracking"}
+            {/* Until the order is packed, Mark as packed is the yellow button. */}
+            <button
+              type="submit"
+              disabled={saving}
+              className={cn(stepIndex(status) < stepIndex("packed") ? BUTTON_SECONDARY : BUTTON_PRIMARY, "flex-1")}
+            >
+              {saving ? "Saving…" : shipped ? "Update tracking" : "Save and mark shipped"}
             </button>
           </div>
         </form>

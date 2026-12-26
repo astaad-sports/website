@@ -95,17 +95,25 @@ export default async function GearPage({ params, searchParams }: PageProps<"/sho
           size,
         })}
       />
-      <SiteHeader activeHref={category.href} />
+      <SiteHeader sticky activeHref={category.href} />
       <main className="flex-1">
-        <GearHero product={product} category={category} delivery={delivery} reviews={reviews} size={size} />
+        <GearHero
+          product={product}
+          category={category}
+          delivery={delivery}
+          reviews={reviews}
+          size={size}
+          chatPhone={settings.supportPhone}
+        />
         <GearDetails product={product} content={content} deliveryFeePaise={delivery.feePaise} />
         <ProductReviews productId={product.id} productName={product.name} reviews={reviews} />
-        <TrustStrip items={PRODUCT_TRUST} tone="sunken" />
+        <TrustStrip items={PRODUCT_TRUST} tone="sunken" className="max-md:hidden" />
         <CompleteYourKit
           eyebrow={`Pairs with the ${product.name}`}
           items={kitTilesForGear(catalogue, product.categorySlug)}
         />
         <FinalCta
+          compact
           label="Shop Astaad"
           title="Ready for your"
           highlight="bigger innings?"

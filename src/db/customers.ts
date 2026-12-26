@@ -48,8 +48,12 @@ async function addressCounts(userIds: string[]): Promise<Map<string, number>> {
   }
 }
 
-/** Everyone with an account, the latest to join first. A store this size has a few hundred at most. */
-export async function listCustomers({ query, limit = 200 }: { query?: string | null; limit?: number } = {}): Promise<CustomerSummary[]> {
+/** Everyone with an account, or those matching a search, the latest to join first. */
+export async function listCustomers({
+  query,
+  limit = 200,
+  offset = 0,
+}: { query?: string | null; limit?: number; offset?: number } = {}): Promise<CustomerSummary[]> {
   // Spelled out: in a one-table select Drizzle writes a column without its table, which here would read as the order's own.
   const paidOrders = sql<number>`(
     select count(*)::int from "orders"
@@ -66,15 +70,21 @@ export async function listCustomers({ query, limit = 200 }: { query?: string | n
     })
     .from(users)
     .where(query ? searchCondition(query) : undefined)
-    .orderBy(desc(users.createdAt))
-    .limit(limit);
+    // The id settles ties, so nobody shows on two pages or on none.
+    .orderBy(desc(users.createdAt), desc(users.id))
+    .limit(limit)
+    .offset(offset);
   const ids = rows.map((row) => row.id);
   const [saved, written] = await Promise.all([addressCounts(ids), countReviewsByCustomer(ids)]);
   return rows.map((row) => ({ ...row, addresses: saved.get(row.id) ?? 0, reviews: written.get(row.id) ?? 0 }));
 }
 
-export async function countCustomers(): Promise<number> {
-  const [row] = await getDb().select({ customers: count() }).from(users);
+/** How many customers there are, or how many match a search. */
+export async function countCustomers(query?: string | null): Promise<number> {
+  const [row] = await getDb()
+    .select({ customers: count() })
+    .from(users)
+    .where(query ? searchCondition(query) : undefined);
   return row?.customers ?? 0;
 }
 

@@ -7,6 +7,7 @@ import { Bestsellers } from "@/components/storefront/bestsellers";
 import { BrandStory } from "@/components/storefront/brand-story";
 import { CategoryTiles } from "@/components/storefront/category-tiles";
 import { Craft } from "@/components/storefront/craft";
+import { StoreCoupon } from "@/components/storefront/coupon-ticket";
 import { CustomerReviews } from "@/components/storefront/customer-reviews";
 import { Engineered } from "@/components/storefront/engineered";
 import { EnglishWillow } from "@/components/storefront/english-willow";
@@ -20,7 +21,7 @@ import { OnSaleRow } from "@/components/storefront/on-sale-row";
 import { SiteFooter } from "@/components/storefront/site-footer";
 import { SiteHeader } from "@/components/storefront/site-header";
 import { SizeGuideSection } from "@/components/storefront/size-guide-section";
-import { HOME_TRUST, TrustStrip } from "@/components/storefront/trust-strip";
+import { HOME_TRUST, TrustLine, TrustStrip } from "@/components/storefront/trust-strip";
 import { WatchReel } from "@/components/storefront/watch-reel";
 import { CUSTOMER_CLIP } from "@/lib/customer-photos";
 import { INSTAGRAM_URL } from "@/lib/instagram/model";
@@ -73,8 +74,12 @@ export default async function Home() {
         <HomeMotion>
           <HomeHero />
           <CategoryTiles stats={categoryStats(catalogue)} />
+          <div className="site-shell pb-5 empty:hidden md:pt-10 md:pb-0">
+            <StoreCoupon className="max-w-none md:mx-auto md:max-w-[520px]" />
+          </div>
+          <TrustLine />
           {sale.length > 0 && <OnSaleRow items={sale} offer={saleOffer} />}
-          <BatCollection models={batCounts(catalogue)} />
+          <BatCollection models={batCounts(catalogue)} bats={catalogue.bats} />
           {englishWillow.length > 0 && <EnglishWillow bats={englishWillow} />}
           <Engineered />
           {builder && <HomeBatBuilder bat={builder} />}
@@ -85,9 +90,10 @@ export default async function Home() {
           <InstagramFeed />
           <BrandStory />
           <Craft />
-          <TrustStrip items={HOME_TRUST} />
+          <TrustStrip items={HOME_TRUST} className="max-md:hidden" />
           <FinalCta
             label="Shop Astaad"
+            compact
             title="Ready for your"
             highlight="bigger innings?"
             primary={{ label: "Shop Astaad", href: "/shop" }}
@@ -97,7 +103,7 @@ export default async function Home() {
         </HomeMotion>
       </main>
       <SiteFooter />
-      <MobileTabBar />
+      <MobileTabBar chatPhone={settings.supportPhone} />
     </>
   );
 }

@@ -18,6 +18,8 @@ export interface SectionHeadingProps {
   titleClassName?: string;
   /** Below md: the phone sizes of the home page (24px sans, 32px display) and a tighter gap to the aside. */
   compact?: boolean;
+  /** Below md: the title alone, without the eyebrow. */
+  plainOnPhones?: boolean;
   className?: string;
 }
 
@@ -31,6 +33,7 @@ export function SectionHeading({
   face = "sans",
   titleClassName,
   compact,
+  plainOnPhones,
   className,
 }: SectionHeadingProps) {
   // The data-motion attributes are for HomeMotion; elsewhere they do nothing.
@@ -44,7 +47,7 @@ export function SectionHeading({
       )}
     >
       <div className="flex flex-col gap-2 md:gap-3">
-        <Eyebrow bar={eyebrowBar} className={tone === "dark" ? "text-on-dark-muted" : undefined}>
+        <Eyebrow bar={eyebrowBar} className={cn(tone === "dark" && "text-on-dark-muted", plainOnPhones && "max-md:hidden")}>
           {eyebrow}
         </Eyebrow>
         <h2

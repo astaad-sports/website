@@ -22,7 +22,8 @@ const DONE = { clearProps: "transform,translate,rotate,scale,opacity,visibility"
  * - `data-motion-float`: bobs gently, always (the bats in Engineered).
  * - `data-motion-glow`: breathes, always (the yellow glows; opacity only).
  * - `data-motion-callouts`: Engineered's lines draw out to their callouts.
- * - `data-motion-hero` with `-copy` and `-poster` inside: the hero eases away as you scroll.
+ * - `data-motion-hero` with `-copy` and `-poster` inside: the hero eases away as you scroll
+ *   (from md; on phones its buttons would fade while still in reach).
  *
  * Every reveal plays once. Visitors who ask for less motion get none of it,
  * and nothing is hidden for them. Never put a transform reveal on an element
@@ -130,7 +131,7 @@ export function HomeMotion({ children }: { children: ReactNode }) {
           }
         }
 
-        for (const hero of all("[data-motion-hero]")) {
+        for (const hero of window.matchMedia("(min-width: 48rem)").matches ? all("[data-motion-hero]") : []) {
           const scroll = { trigger: hero, start: "top top", end: "bottom top", scrub: true };
           gsap.to(hero.querySelector("[data-motion-hero-poster]"), { yPercent: 12, scale: 0.94, ease: "none", scrollTrigger: scroll });
           gsap.to(hero.querySelector("[data-motion-hero-copy]"), { yPercent: -10, autoAlpha: 0.2, ease: "none", scrollTrigger: scroll });

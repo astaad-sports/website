@@ -392,6 +392,14 @@
   body:has([data-tab-bar]) {
     --tab-bar-height: calc(64px + env(safe-area-inset-bottom));
   }
+  /* A product page's buy bar comes and goes; the end of the page always leaves it room. */
+  body:has([data-buy-bar]) footer {
+    padding-bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+  /* A tab bar with its own WhatsApp tab, or a product page with its own link, needs no floating one. */
+  body:has([data-tab-bar="chat"], [data-chat-link]) [data-whatsapp-float] {
+    display: none;
+  }
 }
 
 /*

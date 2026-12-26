@@ -405,9 +405,9 @@ function searchCondition(query: string): SQL {
  * Test filter, never among real ones.
  */
 export async function listOrdersForAdmin(
-  options: { filter?: OrderFilter; query?: string | null; limit?: number } = {}
+  options: { filter?: OrderFilter; query?: string | null; limit?: number; offset?: number } = {}
 ): Promise<OrderWithItems[]> {
-  const { filter = "all", query, limit = 100 } = options;
+  const { filter = "all", query, limit = 100, offset = 0 } = options;
   const rows = await getDb()
     .select()
     .from(orders)
@@ -418,8 +418,10 @@ export async function listOrdersForAdmin(
         query ? searchCondition(query) : undefined
       )
     )
-    .orderBy(filter === "pending" ? asc(orders.paidAt) : desc(orders.createdAt))
-    .limit(limit);
+    // The number settles ties, so an order never shows on two pages or on none.
+    .orderBy(...(filter === "pending" ? [asc(orders.paidAt), asc(orders.number)] : [desc(orders.createdAt), desc(orders.number)]))
+    .limit(limit)
+    .offset(offset);
   return withItems(rows);
 }
 

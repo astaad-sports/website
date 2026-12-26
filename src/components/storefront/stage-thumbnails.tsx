@@ -6,7 +6,8 @@ import type { StoreVideo } from "@/lib/products/model";
 import { cn } from "@/lib/utils";
 
 /**
- * The column of thumbnails in the top-left corner of a dark product stage. It
+ * The thumbnails on a dark product stage: a row along the foot on phones, a
+ * column in the top-left corner from md. It
  * scrolls when there are more photos than fit; the padding (offset by the
  * negative margin) keeps the focus ring from being clipped by the scroll box.
  */
@@ -14,7 +15,7 @@ export function StageRail({ label, children }: { label: string; children: ReactN
   return (
     <nav
       aria-label={label}
-      className="no-scrollbar absolute top-6 bottom-14 left-4 -m-1 flex flex-col gap-2 overflow-y-auto p-1 md:top-[120px] md:bottom-24 md:left-10 md:gap-2.5"
+      className="no-scrollbar absolute flex gap-2 max-md:inset-x-0 max-md:bottom-3 max-md:overflow-x-auto max-md:px-4 max-md:py-1 md:top-[120px] md:bottom-24 md:left-10 md:-m-1 md:flex-col md:gap-2.5 md:overflow-y-auto md:p-1"
     >
       {children}
     </nav>

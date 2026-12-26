@@ -47,8 +47,14 @@ function subscribeDismissed(onChange: () => void) {
 function OfferLine({ offer, more, preview }: { offer: StoreAnnouncement; more: number; preview: boolean }) {
   const headline = (
     <>
-      <Tag className="size-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
-      <span className="truncate">{offer.headline}</span>
+      <Tag className={cn("size-3.5 shrink-0", offer.code && "max-md:hidden")} strokeWidth={2} aria-hidden="true" />
+      <span className={cn("truncate", offer.code && "max-md:hidden")}>{offer.headline}</span>
+      {/* Beside a code, a phone has room for the offer itself, not a headline. */}
+      {offer.code && (
+        <span className="truncate font-bold md:hidden">
+          {offer.percentOff}% off {offer.covers}
+        </span>
+      )}
       <ArrowRight
         className="hidden size-3.5 shrink-0 transition-transform group-hover:translate-x-0.5 md:block"
         strokeWidth={2}
@@ -77,7 +83,7 @@ function OfferLine({ offer, more, preview }: { offer: StoreAnnouncement; more: n
         <span className="hidden sm:inline">Ends in </span>
         <OfferCountdown endsAt={offer.endsAt} prefix="" />
       </span>
-      {offer.code && <CopyCode code={offer.code} tone="yellow" />}
+      {offer.code && <CopyCode code={offer.code} tone="yellow" save={!preview} />}
       {more > 0 && (
         <Link href="/offers" className="hidden shrink-0 font-bold underline underline-offset-2 sm:inline">
           +{more} more
@@ -182,7 +188,7 @@ export function OfferBar({
         aria-hidden="true"
         className="pointer-events-none absolute inset-y-0 left-0 w-1/3 -translate-x-full bg-linear-to-r from-transparent via-white/45 to-transparent"
       />
-      <div className={cn("relative flex h-10 items-center gap-2", preview ? "px-3" : "site-shell pr-12 pl-12 md:pr-14 md:pl-14")}>
+      <div className={cn("relative flex h-10 items-center gap-2", preview ? "px-3" : "site-shell pr-12 pl-4 md:pr-14 md:pl-14")}>
         <div className="min-w-0 flex-1 overflow-hidden" aria-live={rotates ? "off" : undefined}>
           <OfferLine key={current.id} offer={current} more={more} preview={preview} />
         </div>
